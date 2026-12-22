@@ -95,9 +95,18 @@ def _history_flags(transaction: Transaction) -> tuple[bool, bool, bool]:
     is_new_location = False
     current_location = _location_key(transaction)
     if not seen_user:
-        if not has_prior_history:
-            is_new_receiver = True
-            is_new_device = True
+        # With no server-side observations, do not trust client-supplied lifetime
+        # counts as proof that this specific receiver/device is familiar.
+        receiver_type = transaction.receiver_type.strip().lower()
+        device_type = transaction.device_type.strip().lower()
+        receiver_is_unverified = receiver_type not in KNOWN_RECEIVER_TYPES
+        device_is_unverified = (
+            device_type in EMULATOR_DEVICE_TYPES
+            or "new" in transaction.device_id.lower()
+            or "emu" in transaction.device_id.lower()
+        )
+        is_new_receiver = receiver_is_unverified or not has_prior_history
+        is_new_device = device_is_unverified or not has_prior_history
         history.device_ids.add(transaction.device_id)
         history.receiver_ids.add(transaction.receiver_id)
         if current_location is not None:
