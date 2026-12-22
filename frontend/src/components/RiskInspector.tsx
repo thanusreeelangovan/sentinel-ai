@@ -13,7 +13,8 @@ const reasonLabel = (code: string): string => {
   const labels: Record<string, string> = {
     ACCOUNT_TAKEOVER_SUSPECTED: 'Account takeover pattern detected',
     HIGH_ANOMALY: 'Unusual transaction pattern',
-    HIGH_TRANSACTION_VELOCITY: 'Transaction velocity is elevated',
+    HIGH_TRANSACTION_VELOCITY: 'Transaction burst is unusually high',
+    ELEVATED_TRANSACTION_FREQUENCY: 'Transaction frequency is elevated',
     NEW_RECEIVER: 'New or limited-history receiver',
     UNKNOWN_RECEIVER_TYPE: 'Unrecognized receiver category',
     UNUSUAL_AMOUNT: 'Amount differs from the usual range',

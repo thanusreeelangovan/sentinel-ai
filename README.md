@@ -80,3 +80,16 @@ See `docs/` for the API contract, architecture, database schema, demo scenario, 
 ## Prototype Scope
 
 SentinelAI demonstrates the architecture and behavior of a pre-authorization fraud prevention layer. It is not a production UPI switch, bank authorization system, production identity provider, or independently validated fraud model. The fixed UPI PIN and MFA code exist only for demonstration; real PIN validation and recovery factors would remain with the bank/PSP. Performance, security, and accuracy claims should be based only on measured prototype results.
+
+
+## Consumer workspace update
+
+The consumer workspace now opens on a financial home with Activity, Insights, Safety Centre, Pay, Demo Lab, and Privacy & Settings sections. The existing UPI-style simulator remains available under Pay; the engineering Risk Inspector is separated into Demo Lab. Dashboard figures currently use fictional sample records and are explicitly labelled as demo data.
+
+## Security and privacy baseline
+
+See [docs/security-and-privacy.md](docs/security-and-privacy.md) for current prototype boundaries, security findings, a proposed consent-based data flow, and acceptance criteria before real financial data is used. This document is a plan and does not claim that production authentication or account ownership enforcement is already implemented.
+
+## Rolling transaction velocity
+
+Velocity is now derived from earlier persisted transactions for the same user in rolling 5-minute and 30-minute windows. Lifetime transaction count divided by account age is no longer treated as short-window velocity. Unit tests cover the new thresholds.

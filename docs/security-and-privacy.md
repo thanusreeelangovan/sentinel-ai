@@ -1,0 +1,52 @@
+# SentinelAI security and privacy baseline
+
+## Current prototype boundary
+
+SentinelAI demonstrates pre-authorization risk evaluation. It is not connected to live UPI rails, a bank, an Account Aggregator, or a production identity provider. Use fictional transaction data only. Never submit real UPI PINs, passwords, card credentials, account numbers, or personal bank statements to this prototype.
+
+The frontend demo data and browser local storage are not a secure financial-data store. They exist only for a local demonstration. The repository still needs production authentication and authorization before it can handle real user financial data.
+
+## Security findings to address
+
+1. **Identity must come from a verified server-side session.** A client-supplied user_id, query parameter, or X-Authenticated-User-Id header is not proof of identity. Never trust it for authorization.
+2. **Enforce object ownership on every read and write.** Transaction history, risk details, blocked receivers, reports, dashboard summaries, account evidence and exports must be filtered by the authenticated principal in the database query itself. Return 404 or 403 for cross-account access.
+3. **Use a real identity provider.** Prefer an established OIDC/OAuth2 provider or bank/PSP-controlled authentication. Validate issuer, audience, signature, expiry and scopes server-side. Do not treat an arbitrary bearer string as a user ID.
+4. **Keep credentials out of SentinelAI.** Real UPI PIN validation and payment authorization remain with the bank/PSP. Never collect or store UPI PINs, OTPs, card CVVs or bank passwords.
+5. **Minimize transaction data.** Collect only fields required for a specific risk signal. Avoid raw IP/location/device identifiers unless necessary, disclosed and consented. Prefer coarse or derived features where possible.
+6. **Do not send transaction data to general-purpose AI services.** The current risk engine is deterministic rules plus the local Isolation Forest service. Do not paste identifiable transaction records into external LLM prompts. Future vendor processing requires a documented purpose, consent where required, data-processing terms, retention limits and redaction.
+7. **Protect transport and secrets.** HTTPS only outside localhost. Store secrets in environment variables or a secrets manager. Rotate secrets and never commit .env, JWT signing keys, database URLs or API credentials.
+8. **Audit safely.** Record security-relevant actions and decision metadata, but redact PINs, passwords, bearer tokens, full account numbers, full VPAs where unnecessary, and raw location/IP data. Restrict audit-log access and define retention.
+9. **Abuse controls.** Add rate limits, request-size limits, schema validation, replay/idempotency handling, CSRF protection when cookie sessions are used, and security headers.
+10. **Operational controls.** Add dependency scanning, secret scanning, database backups, incident response, access reviews and independent penetration testing before production.
+
+## Proposed data flow
+
+- A user authenticates through an established identity provider.
+- The backend validates the provider token and derives identity from its verified subject claim.
+- The backend retrieves only that user's consented transaction history.
+- The risk service computes derived features in the controlled backend environment.
+- The UI receives only the minimum result needed to explain a risk decision.
+- Raw records are not sent to a generative AI model by default.
+- Users can inspect consent, revoke access and request deletion according to provider and legal requirements.
+
+## Realistic integration path
+
+- **Hackathon/local demo:** fictional seeded transactions and a clearly labelled simulated payment flow.
+- **Research prototype:** synthetic or properly licensed/de-identified data; document dataset provenance and limitations.
+- **Transaction insights pilot:** investigate regulated Account Aggregator participation and consent flows. This is not a real-time UPI authorization feed.
+- **Pre-authorization integration:** work with an authorized bank/PSP/TPAP partner. A standalone web app cannot intercept arbitrary UPI payments made in other apps.
+- **Production:** complete threat modelling, security testing, privacy review, legal/compliance review, and operational readiness assessment.
+
+## Acceptance checklist before real user data
+
+- [ ] OIDC/OAuth2 authentication is enabled and issuer/audience/signature/expiry are validated.
+- [ ] Every database query is scoped to the authenticated user or authorized role.
+- [ ] Cross-user access tests pass for every transaction, account, report and blocked-recipient endpoint.
+- [ ] No client-provided identity header is trusted.
+- [ ] No UPI PIN, OTP, CVV or bank password is collected or persisted.
+- [ ] Data minimization, consent, revocation and retention are documented.
+- [ ] Logs and telemetry are checked for sensitive data leakage.
+- [ ] TLS, secret management, rate limiting and dependency scanning are enabled.
+- [ ] Security review and independent penetration testing are completed.
+
+This document is a design baseline, not a claim that all controls above are already implemented.

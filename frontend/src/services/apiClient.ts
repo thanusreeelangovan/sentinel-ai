@@ -85,14 +85,14 @@ export async function evaluateTransactionWithBackend(
       evaluated_at: realData.evaluated_at || new Date().toISOString(),
       latency_ms: Number(realData.latency_ms ?? realLatency),
       signals: realData.signals || {
-        behavioral_cadence: score > 75 ? 'DEVIANT_CADENCE' : score > 40 ? 'MODERATE_VARIANCE' : 'NATURAL_HUMAN_CADENCE',
-        geo_hop_velocity: 'LOCAL_RADIUS_MATCH',
-        device_trust: tx.device_type === 'android_emulator' ? 'EMULATOR_ENVIRONMENT' : 'PRIMARY_TRUSTED_DEVICE',
-        typing_entropy: score > 75 ? 12 : score > 40 ? 58 : 88,
-        gyro_tilt: score > 75 ? 0 : score > 40 ? 24.5 : 41.5,
-        is_clipboard_paste: tx.device_type === 'android_emulator',
-        hardware_trust_score: tx.device_type === 'android_emulator' ? 18 : 96,
-        human_probability: score > 75 ? 8 : score > 40 ? 72 : 99,
+        behavioral_cadence: 'NOT_MEASURED',
+        geo_hop_velocity: 'NOT_MEASURED',
+        device_trust: 'UNVERIFIED',
+        typing_entropy: 0,
+        gyro_tilt: 0,
+        is_clipboard_paste: false,
+        hardware_trust_score: 0,
+        human_probability: 0,
       },
     };
 
