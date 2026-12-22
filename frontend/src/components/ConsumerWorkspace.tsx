@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock3, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock3, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
 import { INITIAL_RECENT_ACTIVITY } from '../data/mockData';
 import { PaymentRecord } from '../types/sentinel';
 export type WorkspacePage = 'home' | 'activity' | 'insights' | 'safety' | 'pay' | 'demo' | 'settings';
