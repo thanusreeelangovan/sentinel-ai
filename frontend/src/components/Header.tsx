@@ -35,7 +35,7 @@ export const Header: React.FC = () => {
               </h1>
             </div>
             <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Real-time Pre-Authorization Fraud &amp; Behavioral ML Interception Engine
+              Personal payment safety &amp; financial insights
             </p>
           </div>
         </div>
