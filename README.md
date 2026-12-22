@@ -1,95 +1,123 @@
 # SentinelAI
 
-SentinelAI is a hackathon prototype for pre-authorization fraud risk evaluation in UPI and digital payment flows. It evaluates transaction and contextual signals before final authorization so suspicious payments can receive step-up verification or be intercepted before normal fund dispatch.
+SentinelAI is a financial safety and transaction intelligence platform designed to assess payment risk before a payment proceeds. It combines transaction context, rolling activity velocity, recipient familiarity and anomaly signals to support risk-aware payment decisions.
 
-## Implemented Risk Flow
+The product is organized around a consumer financial workspace: Home, Activity, Insights, Safety Centre, Make Payment, and Privacy & Settings.
 
-| Composite score | Risk level | Backend decision | Prototype action |
+## Product capabilities
+
+- **Payment risk evaluation:** evaluate transaction context before the payment flow continues.
+- **Risk decisions:** LOW transactions can proceed, MEDIUM transactions require step-up verification, and HIGH-risk transactions are blocked or require additional safeguards according to policy.
+- **Account takeover policy:** a dedicated hard-block policy can override the weighted risk threshold when transaction context indicates a likely account takeover.
+- **Rolling velocity:** evaluate transaction bursts using persisted activity in rolling 5-minute and 30-minute windows.
+- **Recipient protection:** identify unfamiliar recipients, report suspicious receivers, and maintain blocked receiver records.
+- **Financial insights:** organize payment activity into useful spending categories and trends.
+- **Privacy-aware architecture:** document consent, identity, ownership, data minimization and provider integration requirements before connecting real financial data.
+
+## Risk evaluation
+
+| Composite score | Risk level | Backend decision | Payment flow |
 |---:|---|---|---|
 | <= 40 | LOW | `APPROVE` | Proceed normally |
 | > 40 to 75 | MEDIUM | `VERIFY` | Step-up verification |
-| > 75 | HIGH | `BLOCK` | Intercept and show high-risk warning |
-| Takeover pattern | HIGH | `BLOCK` | Hard block; UPI PIN cannot override |
+| > 75 | HIGH | `BLOCK` | Stop or restrict the payment |
+| Account takeover pattern | HIGH | `BLOCK` | Hard block; the same UPI PIN cannot override it |
 
-A dedicated account-takeover policy hard-blocks transactions that combine an unusual overnight hour, an extreme amount relative to the user's normal range, and a new/high-risk receiver. This policy can override the normal weighted threshold because valid credentials alone are not treated as proof of legitimate intent.
+The composite risk score currently combines Isolation Forest anomaly, transaction velocity, recipient and behavioral signals. The explanation layer describes the completed risk result and does not independently score transactions.
 
-The composite risk score uses 40% Isolation Forest anomaly, 25% velocity, 20% receiver and 15% behavioral signals. The explanation layer describes the completed risk result and does not independently score transactions.
+## Technology
 
-## Tech Stack
+- Frontend: React, TypeScript, Vite, Tailwind CSS
+- Backend: Python, FastAPI, REST APIs, SQLAlchemy
+- Database: PostgreSQL 16, with SQLite fallback for local development
+- Anomaly detection: scikit-learn Isolation Forest
+- Deployment: Docker and Docker Compose; frontend can also be deployed as a Vite application
 
-* Frontend: React, TypeScript, Vite, Tailwind CSS
-* Backend: Python, FastAPI, REST APIs, SQLAlchemy
-* Database: PostgreSQL 16
-* Anomaly detection: scikit-learn Isolation Forest
-* Deployment: Docker and Docker Compose, with Nginx serving the production frontend build
+## Local development
 
-## Live Deployment
+### Backend
 
-- Frontend: https://sentinel-ai-1-5u3s.onrender.com
-- Backend API: https://sentinel-ai-wmfu.onrender.com
-- Swagger / OpenAPI: https://sentinel-ai-wmfu.onrender.com/docs
-- Health check: https://sentinel-ai-wmfu.onrender.com/health
+From the repository root:
 
-The hosted frontend is built from `main` and points to the deployed FastAPI service. SentinelAI runs the realistic UPI-style payment experience with demo payees inside Contacts, PIN-gated balance and transaction details, LOW/MEDIUM/HIGH intervention flows, account-takeover hard blocking, reporting, receiver blocking, and receipt generation.
-
-## Account Takeover & MFA Demo
-
-The portfolio demo includes a controlled account-takeover scenario:
-
-- 3:08 AM transaction
-- ₹80,000 to a new/unverified receiver
-- correct UPI PIN is assumed to be compromised
-- SentinelAI applies `POLICY_ACCOUNT_TAKEOVER_HARD_BLOCK`
-- there is no "continue anyway" path
-- **Secure my account** requires an independent six-digit demo MFA factor
-- successful recovery blocks the suspicious receiver and freezes payments for the current demo session
-
-Demo recovery code: `731904`
-
-The recovery factor is intentionally labelled as a simulation. In a production integration, SentinelAI would rely on a bank/PSP-controlled passkey, trusted-device approval, or equivalent independent authentication factor. SentinelAI should never treat re-entering an already-compromised UPI PIN as account recovery.
-
-## Docker Deployment
-
-Copy the environment example and provide a PostgreSQL password:
-
-```bash
-cp .env.example .env
+```powershell
+cd backend
+py -3.11 -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Then start the complete stack:
+If Python 3.11 is not installed, install a supported Python version and use its matching `py -3.x` launcher option. The backend uses a local SQLite fallback when no `DATABASE_URL` or complete PostgreSQL configuration is supplied.
+
+### Frontend
+
+Open a second terminal from the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. The Vite development server proxies API requests to `http://127.0.0.1:8000`.
+
+### Docker Compose
+
+Copy `.env.example` to `.env`, replace the local database password, then run:
 
 ```bash
 docker compose up --build
 ```
 
-Default local services:
+Local services:
 
-```text
-Frontend: http://localhost:3000
-Backend:  http://localhost:8000
-Swagger:  http://localhost:8000/docs
-Health:   http://localhost:8000/health
-```
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:8000`
+- API documentation: `http://localhost:8000/docs`
+- Health check: `http://localhost:8000/health`
 
-Docker Compose starts PostgreSQL, waits for database health, starts FastAPI, waits for backend health, and then starts the frontend. PostgreSQL data is stored in the named `postgres_data` volume.
+The `.env` file is ignored by Git. Never commit real credentials, API keys, database URLs or private certificates.
 
-## Documentation
+## Deployment
 
-See `docs/` for the API contract, architecture, database schema, demo scenario, ML contract and risk-engine contract.
+A clean split deployment is recommended:
 
-## Prototype Scope
+### Frontend on Vercel
 
-SentinelAI demonstrates the architecture and behavior of a pre-authorization fraud prevention layer. It is not a production UPI switch, bank authorization system, production identity provider, or independently validated fraud model. The fixed UPI PIN and MFA code exist only for demonstration; real PIN validation and recovery factors would remain with the bank/PSP. Performance, security, and accuracy claims should be based only on measured prototype results.
+- Set the project root directory to `frontend`.
+- Framework preset: Vite.
+- Install command: `npm ci`.
+- Build command: `npm run build`.
+- Output directory: `dist`.
+- Add `VITE_API_URL` as an environment variable with the public HTTPS base URL of the backend, for example `https://your-backend-service.onrender.com`.
 
+`VITE_API_URL` is embedded in the browser build and is not a secret. Never put database credentials or private API keys in variables prefixed with `VITE_`.
 
-## Consumer workspace update
+### Backend and database on Render
 
-The consumer workspace now opens on a financial home with Activity, Insights, Safety Centre, Pay, Demo Lab, and Privacy & Settings sections. The existing UPI-style simulator remains available under Pay; the engineering Risk Inspector is separated into Demo Lab. Dashboard figures currently use fictional sample records and are explicitly labelled as demo data.
+- Deploy the FastAPI backend as a Docker web service using `backend/Dockerfile`.
+- Use a managed PostgreSQL database and set `DATABASE_URL` in the Render service environment.
+- Set `CORS_ORIGINS` to the exact deployed frontend origin, including the scheme, for example `https://your-app.vercel.app`.
+- Keep database credentials and other secrets in the Render service environment, not in source files or frontend build variables.
+- Redeploy the frontend after changing `VITE_API_URL`, because Vite reads it at build time.
 
-## Security and privacy baseline
+The repository previously documented Render-hosted frontend and backend URLs. Confirm the active service URLs and database attachment in the hosting dashboards before changing or deleting any existing service. If a credential was ever committed to Git, rotate it at the provider even after removing it from the current files.
 
-See [docs/security-and-privacy.md](docs/security-and-privacy.md) for current prototype boundaries, security findings, a proposed consent-based data flow, and acceptance criteria before real financial data is used. This document is a plan and does not claim that production authentication or account ownership enforcement is already implemented.
+## Current integration boundaries
 
-## Rolling transaction velocity
+The current repository contains a payment-flow simulation and locally seeded activity records. The Activity section identifies its seeded records as sample records. A successful simulated payment does not move money through UPI or a bank.
 
-Velocity is now derived from earlier persisted transactions for the same user in rolling 5-minute and 30-minute windows. Lifetime transaction count divided by account age is no longer treated as short-window velocity. Unit tests cover the new thresholds.
+The current backend is not a bank authorization system and does not have a production identity provider or complete per-user authorization enforcement. No real bank or UPI account is connected. Do not enter real UPI PINs, OTPs, card credentials or banking passwords.
+
+A real financial-data integration requires an authorized provider relationship and a consent-based access mechanism, such as an eligible Account Aggregator flow or a regulated bank/payment partner integration. SentinelAI must never collect or store a user's UPI PIN or OTP. Final payment authorization remains with the bank or payment provider.
+
+See [docs/security-and-privacy.md](docs/security-and-privacy.md) for the current security baseline, architecture requirements and acceptance criteria before real financial data is used.
+
+## Account takeover and recovery scenario
+
+The payment flow includes a controlled account-takeover scenario to exercise hard-block behavior and independent recovery. Its recovery factor is not a bank-controlled authentication factor. In a real integration, recovery must rely on a trusted bank/PSP-controlled passkey, trusted-device approval or equivalent independent factor. Re-entering a potentially compromised UPI PIN must never be treated as account recovery.
+
+## CI
+
+GitHub Actions runs the frontend TypeScript/Vite build and backend pytest suite. Keep both checks passing before merging changes into the default branch.
