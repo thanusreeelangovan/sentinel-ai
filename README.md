@@ -36,6 +36,8 @@ The overnight scenario represents an externally initiated ₹25,000 debit appear
 
 The backend exposes feature-ablation impact estimates for the Isolation Forest model. Each feature is compared with its training-set baseline to estimate how the model's anomaly score changes. These estimates are not SHAP values. The report also explains the weighted anomaly, velocity, recipient and behavioural components, plus each triggered rule. Do not describe the current ablation output as TreeSHAP or SHAP.
 
+A deterministic synthetic benchmark is available with `python -m scripts.evaluate_ml` from the `backend` directory. It reports precision, recall, F1, ROC AUC and a confusion matrix against generated normal and anomalous patterns. The benchmark runs in CI. Its labels are synthetic scenario labels, not confirmed fraud, so its metrics are regression indicators only and must not be presented as real-world UPI fraud performance.
+
 ## Technology
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS
