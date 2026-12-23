@@ -153,6 +153,8 @@ export interface PaymentRecord {
   riskScore?: number;
   riskReasons?: string[];
   riskExplanation?: string;
+  riskPolicy?: string;
+  riskContributions?: Array<{ feature: string; contribution: number }>;
   direction?: 'DEBIT' | 'CREDIT';
 }
 
