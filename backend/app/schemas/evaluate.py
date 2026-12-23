@@ -1,6 +1,6 @@
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RiskBreakdown(BaseModel):
@@ -49,5 +49,5 @@ class EvaluateResponse(BaseModel):
     signals: EvaluationSignals
     risk_score: Optional[float] = None
     minimal_explanation: Optional[str] = None
-    feature_contributions: list[FeatureContribution] = []
+    feature_contributions: list[FeatureContribution] = Field(default_factory=list)
     feature_attribution_method: str = "feature_ablation"
