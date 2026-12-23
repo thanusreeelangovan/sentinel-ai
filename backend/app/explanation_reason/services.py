@@ -136,7 +136,7 @@ def format_feature_contributions(
 
     formatted: list[FeatureContribution] = []
     for item in feature_contributions:
-        contribution = _coerce_shap_item(item)
+        contribution = _coerce_feature_contribution(item)
         if contribution is not None:
             formatted.append(contribution)
     return formatted
@@ -438,7 +438,7 @@ def _detailed_analysis_text(
     return " ".join(parts)
 
 
-def _coerce_shap_item(item: Any) -> Optional[FeatureContribution]:
+def _coerce_feature_contribution(item: Any) -> Optional[FeatureContribution]:
     if isinstance(item, FeatureContribution):
         return item
     if isinstance(item, Mapping):
