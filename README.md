@@ -44,6 +44,14 @@ The backend exposes feature-ablation impact estimates for the Isolation Forest m
 - Anomaly detection: scikit-learn Isolation Forest
 - Deployment: Docker and Docker Compose; frontend can also be deployed as a Vite application
 
+## Live deployment
+
+- **[Open SentinelAI](https://sentinel-ai-1-5u3s.onrender.com)**: deployed frontend application.
+- **[Backend health check](https://sentinel-ai-wmfu.onrender.com/health)**: API availability endpoint.
+- **[Backend API documentation](https://sentinel-ai-wmfu.onrender.com/docs)**: interactive FastAPI documentation.
+
+> **Prototype notice:** SentinelAI currently uses simulated payments and browser-local demo activity. It is not connected to a real bank or UPI account and does not authorize, monitor or move real funds. Do not enter real UPI PINs, OTPs, card credentials or banking passwords.
+
 ## Local development
 
 ### Backend
@@ -53,7 +61,7 @@ From the repository root:
 ```powershell
 cd backend
 py -3.11 -m venv .venv
-.venv\Scripts\activate.bat
+.venv\\Scripts\\activate.bat
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
@@ -113,7 +121,7 @@ A clean split deployment is recommended:
 - Keep database credentials and other secrets in the Render service environment, not in source files or frontend build variables.
 - Redeploy the frontend after changing `VITE_API_URL`, because Vite reads it at build time.
 
-The repository previously documented Render-hosted frontend and backend URLs. Confirm the active service URLs and database attachment in the hosting dashboards before changing or deleting any existing service. If a credential was ever committed to Git, rotate it at the provider even after removing it from the current files.
+The live service URLs are listed in the [Live deployment](#live-deployment) section above. Confirm active service configuration and database attachment in the hosting dashboards before changing or deleting any service. If a credential was ever committed to Git, rotate it at the provider even after removing it from the current files.
 
 ## Browser access PIN
 
