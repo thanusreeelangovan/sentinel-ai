@@ -52,6 +52,21 @@ def _risk_level(composite_score: float) -> str:
     return "HIGH"
 
 
+def _is_high_confidence_payment_pattern(
+    transaction: Transaction,
+    reason_codes: list[str],
+) -> bool:
+    """Hard block a combined high-value, new-recipient and new-device pattern."""
+    usual_max = max(float(transaction.user_context.usual_transaction_range.max), 1.0)
+    amount_ratio = float(transaction.amount) / usual_max
+    return (
+        amount_ratio >= 5.0
+        and "NEW_RECEIVER" in reason_codes
+        and "NEW_DEVICE" in reason_codes
+        and "UNUSUAL_AMOUNT" in reason_codes
+    )
+
+
 def _build_explanation(
     transaction: Transaction,
     composite_score: float,
@@ -159,8 +174,12 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
     if anomaly.anomaly_score >= HIGH_ANOMALY_THRESHOLD:
         reason_codes.insert(0, "HIGH_ANOMALY")
     account_takeover = _is_account_takeover_pattern(transaction, reason_codes)
+    high_confidence_pattern = _is_high_confidence_payment_pattern(transaction, reason_codes)
     if account_takeover:
         reason_codes.insert(0, "ACCOUNT_TAKEOVER_SUSPECTED")
+        decision = "BLOCK"
+    elif high_confidence_pattern:
+        reason_codes.insert(0, "HIGH_CONFIDENCE_RISK_PATTERN")
         decision = "BLOCK"
     else:
         decision = decide(risk.composite_score)
@@ -171,6 +190,11 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
             0,
             "Account takeover pattern: unusual hour, extreme amount, and new receiver",
         )
+    elif high_confidence_pattern:
+        rule_texts.insert(
+            0,
+            "Combined high-value payment, unfamiliar recipient and unfamiliar device pattern",
+        )
     minimal = generate_minimal_explanation(
         decision=decision,
         reason_codes=reason_codes,
@@ -179,7 +203,7 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         risk_score=risk.composite_score,
         transaction_id=transaction.transaction_id,
     )
-    risk_level = "HIGH" if account_takeover else _risk_level(risk.composite_score)
+    risk_level = "HIGH" if (account_takeover or high_confidence_pattern) else _risk_level(risk.composite_score)
     explanation = generate_smartphone_explanation(
         risk_level=risk_level,
         reason_codes=reason_codes,
@@ -196,7 +220,11 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         reason_codes=reason_codes,
         explanation=explanation,
         policy_applied=(
-            ACCOUNT_TAKEOVER_POLICY if account_takeover else POLICY_BY_DECISION[decision]
+            ACCOUNT_TAKEOVER_POLICY
+            if account_takeover
+            else "POLICY_HIGH_CONFIDENCE_PAYMENT_BLOCK"
+            if high_confidence_pattern
+            else POLICY_BY_DECISION[decision]
         ),
         model_version=anomaly.model_version,
         evaluated_at=datetime.now(timezone.utc).isoformat(),
