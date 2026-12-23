@@ -37,3 +37,22 @@ def test_evaluate_rejects_an_empty_transaction_payload(client) -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"]
+
+
+
+def test_version_reports_local_revision_by_default(client, monkeypatch) -> None:
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
+
+    response = client.get("/version")
+
+    assert response.status_code == 200
+    assert response.json() == {"commit": "local"}
+
+
+def test_version_reports_render_revision(client, monkeypatch) -> None:
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "test-commit-sha")
+
+    response = client.get("/version")
+
+    assert response.status_code == 200
+    assert response.json() == {"commit": "test-commit-sha"}
