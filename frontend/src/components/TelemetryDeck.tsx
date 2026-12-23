@@ -81,7 +81,7 @@ export const TelemetryDeck: React.FC<TelemetryDeckProps> = ({
         </h3>
         
         <p className="text-xs max-w-md leading-relaxed mb-6" style={{ color: 'var(--text-secondary)' }}>
-          Initiate or execute a UPI transaction on the mobile simulator to trigger live multi-model inference, SHAP attribution, and sub-millisecond telemetry.
+          Initiate or execute a UPI transaction on the mobile simulator to trigger the demo risk evaluation and its heuristic feature notes.
         </p>
 
         {/* Live Backend Connection Indicator */}
@@ -378,7 +378,7 @@ async def evaluate_transaction(
         ))}
       </div>
 
-      {/* TAB 1: SHAP ATTRIBUTION */}
+      {/* TAB 1: HEURISTIC FEATURE NOTES */}
       {activeTab === 'shap' && (
         <div className="p-5 flex-1 overflow-y-auto space-y-4 bg-[var(--bg-surface)]">
           <div className="flex items-center justify-between">
