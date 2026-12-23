@@ -1249,7 +1249,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
                           </div>
                           <span className="text-[8px] font-bold tracking-wider">{riskLabel}</span>
                         </div>
-                        <p className="text-[10px] font-semibold text-white mt-2 truncate">{scenario.payee.name}</p>
+                        <p className="text-[10px] font-semibold text-white mt-2 truncate">{scenario.title}</p><p className="text-[9px] text-zinc-500 mt-1 leading-relaxed">{scenario.subtitle}</p><p className="text-[9px] text-zinc-400 mt-1 truncate">{scenario.payee.name}</p>
                         <p className="text-sm font-black text-zinc-100 mt-1">
                           ₹{scenario.payee.defaultAmount.toLocaleString('en-IN')}
                         </p>
