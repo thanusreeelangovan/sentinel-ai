@@ -86,7 +86,9 @@ const BLOCKED_STORAGE_KEY = 'sentinel_blocked_receivers';
 const BALANCE_STORAGE_KEY = 'sentinel_account_balance';
 
 const loadAccountBalance = (): number => {
-  const stored = Number(localStorage.getItem(BALANCE_STORAGE_KEY));
+  const raw = localStorage.getItem(BALANCE_STORAGE_KEY);
+  if (raw === null) return DEFAULT_ACCOUNT.balance;
+  const stored = Number(raw);
   return Number.isFinite(stored) && stored >= 0 ? stored : DEFAULT_ACCOUNT.balance;
 };
 
@@ -1755,8 +1757,12 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
               <p className="text-[10px] text-zinc-500">{transaction.receiver_id}</p>
             </div>
 
+            <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Exploratory risk explanation</p>
+              <p className="text-[10px] leading-relaxed text-zinc-400 mt-2">{assessment.explanation}</p>
+            </div>
             <div className="mt-4 space-y-2">
-              {assessment.reason_codes.slice(0, 3).map(code => (
+              {assessment.reason_codes.map(code => (
                 <div key={code} className="flex items-start gap-2 text-[10px] text-zinc-400">
                   <span className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${assessment.risk_level === 'HIGH' ? 'bg-red-400' : 'bg-amber-400'}`} />
                   <span>{consumerReason(code)}</span>
