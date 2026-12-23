@@ -22,6 +22,7 @@ The product is organized around a consumer financial workspace: Home, Activity, 
 | > 40 to 75 | MEDIUM | `VERIFY` | Step-up verification |
 | > 75 | HIGH | `BLOCK` | Stop or restrict the payment |
 | Account takeover pattern | HIGH | `BLOCK` | Hard block; the same UPI PIN cannot override it |
+| Combined high-value payment (5x usual maximum), new recipient and new device | HIGH | `BLOCK` | Hard block; verification cannot override the combined pattern |
 
 The composite risk score currently combines Isolation Forest anomaly, transaction velocity, recipient and behavioral signals. The explanation layer describes the completed risk result and does not independently score transactions.
 
