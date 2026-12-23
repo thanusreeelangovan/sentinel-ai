@@ -86,6 +86,18 @@ export const PRESET_PAYEES: Payee[] = [
     presetRisk: 'high',
     receiver_type: 'unverified_p2p',
   },
+  {
+    id: 'overnight.cashout@airtel',
+    name: 'Unrecognized Cashout Account',
+    vpa: 'overnight.cashout@airtel',
+    category: 'Unknown recipient',
+    initials: 'UC',
+    verified: false,
+    defaultAmount: 25000,
+    defaultNote: 'Unrecognized overnight transfer',
+    presetRisk: 'high',
+    receiver_type: 'unverified_p2p',
+  },
 ];
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
@@ -101,6 +113,26 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     payee: PRESET_PAYEES[4],
     takeover: true,
     demoTimestamp: '2026-10-09T03:08:00+05:30',
+  },
+  {
+    id: 'demo-overnight',
+    title: 'Overnight suspicious debit',
+    subtitle: '3:08 AM · ₹25,000 · new device · unknown recipient',
+    accent: 'red',
+    payee: {
+      id: 'overnight.cashout@airtel',
+      name: 'Unrecognized Cashout Account',
+      vpa: 'overnight.cashout@airtel',
+      category: 'Unknown recipient',
+      initials: 'UC',
+      verified: false,
+      defaultAmount: 25000,
+      defaultNote: 'Unrecognized overnight transfer',
+      presetRisk: 'high',
+      receiver_type: 'unverified_p2p',
+    },
+    takeover: true,
+    demoTimestamp: '2026-12-23T03:08:00+05:30',
   },
 ];
 
