@@ -830,6 +830,16 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     localStorage.setItem(BALANCE_STORAGE_KEY, String(nextBalance));
     window.dispatchEvent(new Event('sentinel-balance-updated'));
     persistHistory([record, ...history].slice(0, 20));
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('SentinelAI security alert', {
+          body: '₹25,000 unrecognized debit detected at 3:08 AM. Review the flagged activity.',
+          tag: record.transactionId,
+        });
+      } catch {
+        // The in-app alert remains available if the browser suppresses desktop notifications.
+      }
+    }
     setLastReceipt(record);
     setPinError(null);
     setScreen('overnight_alert');
