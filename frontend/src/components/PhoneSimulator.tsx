@@ -76,12 +76,19 @@ type ScreenType =
   | 'result'
   | 'activity'
   | 'activity_pin'
-  | 'activity_detail';
+  | 'activity_detail'
+  | 'overnight_alert';
 
 const ACCOUNT_PIN = '4092';
 const DEMO_MFA_CODE = '731904';
 const HISTORY_STORAGE_KEY = 'sentinel_recent_activity';
 const BLOCKED_STORAGE_KEY = 'sentinel_blocked_receivers';
+const BALANCE_STORAGE_KEY = 'sentinel_account_balance';
+
+const loadAccountBalance = (): number => {
+  const stored = Number(localStorage.getItem(BALANCE_STORAGE_KEY));
+  return Number.isFinite(stored) && stored >= 0 ? stored : DEFAULT_ACCOUNT.balance;
+};
 
 const randomDigits = (length: number): string => {
   const bytes = new Uint32Array(length);
@@ -227,7 +234,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
-  const [accountBalance, setAccountBalance] = useState<number>(DEFAULT_ACCOUNT.balance);
+  const [accountBalance, setAccountBalance] = useState<number>(loadAccountBalance);
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [history, setHistory] = useState<PaymentRecord[]>(loadHistory);
   const [selectedRecord, setSelectedRecord] = useState<PaymentRecord | null>(null);
@@ -619,8 +626,15 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
 
   const completePayment = () => {
     const amount = transaction.amount;
-    const nextBalance = Math.max(0, accountBalance - amount);
+    if (amount > accountBalance) {
+      setPinError(`Insufficient balance. Available: ₹${formatAmount(accountBalance)}.`);
+      setScreen('review');
+      return;
+    }
+    const nextBalance = accountBalance - amount;
     setAccountBalance(nextBalance);
+    localStorage.setItem(BALANCE_STORAGE_KEY, String(nextBalance));
+    window.dispatchEvent(new Event('sentinel-balance-updated'));
 
     const record: PaymentRecord = {
       id: crypto.randomUUID(),
@@ -771,7 +785,57 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     }
   };
 
+  const simulateOvernightDebit = () => {
+    const amount = 25000;
+    if (accountBalance < amount) {
+      setPinError(`Insufficient demo balance to stage this alert. Available: ₹${formatAmount(accountBalance)}.`);
+      return;
+    }
+    const occurredAt = new Date();
+    occurredAt.setHours(3, 8, 0, 0);
+    const record: PaymentRecord = {
+      id: crypto.randomUUID(),
+      transactionId: newTransactionId(),
+      upiTransactionId: 'EXTERNAL-DEBIT-SIM',
+      referenceNumber: `ALERT-${randomDigits(8)}`,
+      recipientName: 'Unrecognized Cashout Account',
+      recipientId: 'overnight.cashout@airtel',
+      amount,
+      currency: 'INR',
+      timestamp: occurredAt.toISOString(),
+      status: 'Flagged for review',
+      method: 'DEMO',
+      bankName: DEFAULT_ACCOUNT.bankName,
+      accountMask: DEFAULT_ACCOUNT.accountMask,
+      note: 'Unrecognized external debit detected during overnight hours',
+      decision: 'ALERT',
+      riskScore: 92.4,
+      riskReasons: ['UNUSUAL_HOUR', 'NEW_RECEIVER', 'NEW_DEVICE', 'UNUSUAL_AMOUNT'],
+      riskExplanation: 'An externally initiated debit appeared at 3:08 AM, outside the usual activity window. The beneficiary and device context are unfamiliar, and the amount is materially above the usual transaction range. This is a simulated post-transaction alert.',
+      direction: 'DEBIT',
+    };
+    const nextBalance = accountBalance - amount;
+    setAccountBalance(nextBalance);
+    localStorage.setItem(BALANCE_STORAGE_KEY, String(nextBalance));
+    window.dispatchEvent(new Event('sentinel-balance-updated'));
+    persistHistory([record, ...history].slice(0, 20));
+    setLastReceipt(record);
+    setPinError(null);
+    setScreen('overnight_alert');
+    onLogEvent?.('OVERNIGHT_EXTERNAL_DEBIT_ALERT', {
+      transaction_id: record.transactionId,
+      amount,
+      occurred_at: record.timestamp,
+      risk_signals: record.riskReasons,
+      source: 'SIMULATED_EXTERNAL_ACCOUNT_ACTIVITY',
+    });
+  };
+
   const runDemo = (scenario: DemoScenario) => {
+    if (scenario.id === 'demo-overnight') {
+      simulateOvernightDebit();
+      return;
+    }
     if (accountFrozen) {
       setPinError('Payments are temporarily frozen after account recovery. Reset the simulator to start a new demo session.');
       return;
@@ -1769,6 +1833,42 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
             ? 'Required because you chose to continue a payment SentinelAI recommends stopping.'
             : 'Required before this unusual payment can continue.',
           'stepup',
+        )}
+
+        {screen === 'overnight_alert' && lastReceipt && (
+          <div className="flex-1 p-5 overflow-y-auto">
+            <div className="w-14 h-14 rounded-2xl bg-red-950 border border-red-800 flex items-center justify-center">
+              <AlertTriangle className="w-7 h-7 text-red-400" />
+            </div>
+            <p className="text-[9px] uppercase tracking-[0.2em] text-red-400 mt-5">Overnight account activity alert</p>
+            <h3 className="text-xl font-black text-white mt-2">Unrecognized debit detected</h3>
+            <div className="mt-4 rounded-2xl border border-red-900 bg-red-950/20 p-4">
+              <p className="text-3xl font-black text-white">₹{formatAmount(lastReceipt.amount)}</p>
+              <p className="text-sm font-bold text-zinc-200 mt-2">{lastReceipt.recipientName}</p>
+              <p className="text-[10px] text-zinc-500 mt-1">{lastReceipt.recipientId}</p>
+              <p className="text-[10px] text-red-300 mt-3">Debit timestamp · {formatTime(lastReceipt.timestamp)}</p>
+            </div>
+            <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Why SentinelAI raised this alert</p>
+              <div className="mt-3 space-y-2">
+                {[
+                  'The debit occurred at 3:08 AM, outside the usual activity window.',
+                  'The beneficiary has no established transaction history.',
+                  'The device context is unfamiliar.',
+                  'The amount is materially above the usual transaction range.',
+                ].map(reason => <p key={reason} className="flex gap-2 text-[10px] leading-relaxed text-zinc-400"><AlertTriangle size={13} className="mt-0.5 shrink-0 text-red-300"/>{reason}</p>)}
+              </div>
+              <p className="mt-3 text-[10px] text-zinc-500">Illustrative risk score: 92.4/100. This scenario simulates an alert after an external debit appears in account activity. It is not a live bank notification.</p>
+            </div>
+            <div className="mt-4 rounded-xl border border-amber-900/70 bg-amber-950/20 p-3">
+              <p className="text-[10px] font-bold text-amber-300">Important distinction</p>
+              <p className="text-[10px] leading-relaxed text-zinc-300 mt-1">This debit is shown as already posted before the alert reached the monitoring layer. SentinelAI can flag it and guide the customer to contact their bank, but this simulation cannot reverse funds or freeze a real account.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-5">
+              <button onClick={() => setScreen('activity')} className="py-3 rounded-xl border border-zinc-700 text-xs font-bold text-zinc-200">View activity</button>
+              <button onClick={goHome} className="py-3 rounded-xl bg-rose-600 text-xs font-bold text-white">Return to payments</button>
+            </div>
+          </div>
         )}
 
         {screen === 'result' && lastReceipt && (
