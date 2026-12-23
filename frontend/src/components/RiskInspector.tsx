@@ -149,29 +149,32 @@ export const RiskInspector: React.FC<RiskInspectorProps> = ({
             <p className="text-[10px] text-zinc-500 mt-2">
               Policy: {assessment.policy_applied}. {assessment.composite_score <= 40 ? 'Scores up to 40 are low risk and can proceed.' : assessment.composite_score <= 75 ? 'Scores above 40 and up to 75 require step-up verification.' : 'Scores above 75 are blocked. Certain high-confidence combinations are also hard-blocked even if the weighted score is lower.'}
             </p>
+            <p className="text-[9px] leading-relaxed text-zinc-500 mt-2">The score is a risk index from 0 to 100, not a percentage probability that fraud occurred. The decision combines weighted model components with hard policy rules.</p>
           </div>
 
           <div>
             <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 mb-3">Risk component scores</p>
             <div className="space-y-3">
               {[
-                ['Anomaly', assessment.risk_breakdown.anomaly, 'How unusual the transaction looks against the model baseline.'],
-                ['Velocity', assessment.risk_breakdown.velocity, 'How quickly transactions are occurring in recent rolling windows.'],
-                ['Recipient', assessment.risk_breakdown.receiver, 'How familiar or verifiable the beneficiary appears.'],
-                ['Behaviour', assessment.risk_breakdown.behavioral, 'Amount, device, location and time deviations from the account profile.'],
-              ].map(([label, value, description]) => {
+                ['Anomaly', assessment.risk_breakdown.anomaly, 40, 'How unusual the transaction looks against the Isolation Forest training baseline.'],
+                ['Velocity', assessment.risk_breakdown.velocity, 25, 'How quickly transactions are occurring in recent rolling windows.'],
+                ['Recipient', assessment.risk_breakdown.receiver, 20, 'How familiar or verifiable the beneficiary appears.'],
+                ['Behaviour', assessment.risk_breakdown.behavioral, 15, 'Amount, device, location and time deviations from the account profile.'],
+              ].map(([label, value, weight, description]) => {
                 const numeric = Number(value);
+                const weightedPoints = numeric * Number(weight) / 100;
                 const bar = numeric > 75 ? 'bg-red-500' : numeric > 40 ? 'bg-amber-500' : 'bg-emerald-500';
                 return (
                   <div key={String(label)}>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span className="text-zinc-300">{label}</span>
+                      <span className="text-zinc-300">{label} <span className="text-zinc-600">· {String(weight)}% weight</span></span>
                       <span className="font-mono text-zinc-200">{numeric.toFixed(1)}/100</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                       <div className={`h-full ${bar}`} style={{ width: `${Math.min(100, numeric)}%` }} />
                     </div>
                     <p className="text-[9px] text-zinc-500 mt-1">{String(description)}</p>
+                    <p className="text-[9px] text-zinc-400 mt-1">Weighted contribution to composite score: {weightedPoints.toFixed(2)} points.</p>
                   </div>
                 );
               })}
@@ -192,8 +195,9 @@ export const RiskInspector: React.FC<RiskInspectorProps> = ({
 
           {assessment.feature_contributions && assessment.feature_contributions.length > 0 && (
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">
-              <p className="text-[10px] uppercase tracking-wider font-bold text-zinc-300">Model feature impact estimates</p>
-              <p className="text-[9px] text-zinc-500 mt-1">Ablation-based estimates: each feature is compared with its training baseline. These are not SHAP values.</p>
+              <p className="text-[10px] uppercase tracking-wider font-bold text-zinc-300">Isolation Forest feature impact estimates</p>
+              <p className="text-[9px] leading-relaxed text-zinc-500 mt-1">These are feature-ablation estimates, not SHAP values. The model replaces one input at a time with its training-set baseline and measures how its anomaly score changes. They explain the anomaly model only, not the entire weighted risk decision.</p>
+              <p className="text-[9px] leading-relaxed text-zinc-500 mt-1">A positive value means that input increased the model's anomaly score relative to the baseline. A negative value means it reduced the score. These are diagnostic estimates, not proof that a feature caused fraud.</p>
               <div className="space-y-2 mt-3">
                 {assessment.feature_contributions.slice(0, 6).map(item => (
                   <div key={item.feature} className="flex items-center justify-between gap-3">
