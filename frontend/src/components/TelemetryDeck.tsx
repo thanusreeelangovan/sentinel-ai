@@ -19,7 +19,7 @@ import {
 import { 
   RiskAssessment, 
   SharedTransaction, 
-  HeuristicFeature, 
+  FeatureImpactNote, 
   LatencyStep, 
   AuditLogEntry 
 } from '../types/sentinel';
@@ -113,7 +113,7 @@ export const TelemetryDeck: React.FC<TelemetryDeckProps> = ({
     );
   }
 
-  // Generate dynamic SHAP features from actual transaction properties
+  // Generate heuristic feature notes from transaction properties. These are not SHAP values.
   const featureNotes: FeatureImpactNote[] = generateHeuristicFeatureNotes(assessment, transaction);
   const latencySteps: LatencyStep[] = getLatencyBreakdown(assessment.latency_ms);
   const auditLogs: AuditLogEntry[] = generateAuditLogs(assessment, transaction);
@@ -355,7 +355,7 @@ async def evaluate_transaction(
         }}
       >
         {[
-          { id: 'shap', label: 'SHAP Feature Attribution', icon: Activity },
+          { id: 'shap', label: 'Heuristic feature notes', icon: Activity },
           { id: 'biometrics', label: 'Behavioral Biometrics', icon: Fingerprint },
           { id: 'latency', label: 'Sub-ms Latency Breakdown', icon: Clock },
           { id: 'api', label: 'FastAPI REST Contract', icon: Code2 },
@@ -385,10 +385,10 @@ async def evaluate_transaction(
             <div>
               <h4 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
                 <TrendingUp className="w-4 h-4" style={{ color: 'var(--primary)' }} />
-                REAL SHAP FEATURE ATTRIBUTION &amp; FACTOR WEIGHTS
+                HEURISTIC FEATURE NOTES · NOT SHAP
               </h4>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                Mathematically extracted contribution of transaction attributes to composite risk
+                Rule-derived summaries of transaction attributes and their relationship to risk scores
               </p>
             </div>
             <div className="text-right text-xs font-mono">
