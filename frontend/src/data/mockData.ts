@@ -5,7 +5,7 @@ export const DEFAULT_ACCOUNT: BankAccount = {
   bankName: 'State Bank of India',
   accountMask: '•••• 4821',
   accountHolder: 'Thanusree E',
-  balance: 300000.00,
+  balance: 200000.00,
 };
 
 export const UPI_CONTACTS: UpiContact[] = [
@@ -57,8 +57,8 @@ export const PRESET_PAYEES: Payee[] = [
     category: 'Electronics',
     initials: 'C',
     verified: true,
-    defaultAmount: 18500,
-    defaultNote: 'Electronics purchase',
+    defaultAmount: 96000,
+    defaultNote: 'Laptop purchase',
     presetRisk: 'medium',
     receiver_type: 'new_merchant',
   },
@@ -103,7 +103,7 @@ export const PRESET_PAYEES: Payee[] = [
 export const DEMO_SCENARIOS: DemoScenario[] = [
   { id: 'demo-low', title: 'Low risk', subtitle: 'Known merchant, usual amount', accent: 'green', payee: PRESET_PAYEES[0] },
   { id: 'demo-low-2', title: 'Normal grocery payment', subtitle: 'Trusted merchant, normal behaviour', accent: 'green', payee: PRESET_PAYEES[1] },
-  { id: 'demo-medium', title: 'Medium risk', subtitle: 'New merchant + unusual amount', accent: 'amber', payee: PRESET_PAYEES[2] },
+  { id: 'demo-medium', title: 'Medium risk · laptop purchase', subtitle: '₹96,000 · first-time electronics merchant · recognised device', accent: 'amber', payee: PRESET_PAYEES[2] },
   { id: 'demo-high', title: 'High-value suspicious transfer', subtitle: '₹50,000 · unverified recipient · unfamiliar device · unusual amount', accent: 'red', payee: PRESET_PAYEES[3] },
   {
     id: 'demo-takeover',
