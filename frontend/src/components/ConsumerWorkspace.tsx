@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { INITIAL_RECENT_ACTIVITY } from '../data/mockData';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock3, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
 import { PaymentRecord } from '../types/sentinel';
 
