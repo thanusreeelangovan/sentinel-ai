@@ -47,7 +47,8 @@ The backend exposes feature-ablation impact estimates for the Isolation Forest m
 ## Live deployment
 
 - **[Open SentinelAI](https://sentinel-ai-1-5u3s.onrender.com)**: deployed frontend application.
-- **[Backend health check](https://sentinel-ai-wmfu.onrender.com/health)**: API availability endpoint.
+- **[Backend health check](https://sentinel-ai-wmfu.onrender.com/health)**: process liveness endpoint.
+- **[Backend readiness check](https://sentinel-ai-wmfu.onrender.com/ready)**: verifies database connectivity and model initialization.
 - **[Deployed revision](https://sentinel-ai-wmfu.onrender.com/version)**: identifies the Git commit running on the backend.
 - **[Backend API documentation](https://sentinel-ai-wmfu.onrender.com/docs)**: interactive FastAPI documentation.
 
@@ -96,6 +97,8 @@ Local services:
 - Backend: `http://localhost:8000`
 - API documentation: `http://localhost:8000/docs`
 - Health check: `http://localhost:8000/health`
+- Readiness check: `http://localhost:8000/ready`
+- Deployed revision: `http://localhost:8000/version` (returns `local` outside Render)
 
 The `.env` file is ignored by Git. Never commit real credentials, API keys, database URLs or private certificates.
 
