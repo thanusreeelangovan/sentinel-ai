@@ -18,8 +18,8 @@ if str(BACKEND) not in sys.path:
 from app.explanation_reason import (
     DetailedExplanation,
     MinimalExplanation,
-    ShapFeatureContribution,
-    format_shap_contributions,
+    FeatureContribution,
+    format_feature_contributions,
     generate_detailed_explanation,
     generate_detailed_explanation_from_result,
     generate_minimal_explanation,
@@ -98,10 +98,10 @@ def test_schemas_import_and_validate() -> None:
                 impact=0.21,
             )
         ],
-        shap_features=None,
+        feature_contributions=None,
     )
     assert minimal.explanation is None
-    assert detailed.shap_features is None
+    assert detailed.feature_contributions is None
     dumped = detailed.model_dump()
     assert dumped["transaction_id"] == "TXN001"
     assert dumped["decision"] == "MEDIUM_RISK"
@@ -162,7 +162,7 @@ def test_detailed_explanation_without_inventing_shap() -> None:
     )
     assert result.decision == "MEDIUM_RISK"
     assert result.engine_decision == "VERIFY"
-    assert result.shap_features is None
+    assert result.feature_contributions is None
     assert [factor.feature for factor in result.factors] == [
         "NEW_RECEIVER",
         "UNUSUAL_AMOUNT",
@@ -171,22 +171,22 @@ def test_detailed_explanation_without_inventing_shap() -> None:
 
 
 def test_shap_passthrough_only_when_provided() -> None:
-    assert format_shap_contributions(None) is None
-    assert format_shap_contributions([]) == []
-    passed = format_shap_contributions(
+    assert format_feature_contributions(None) is None
+    assert format_feature_contributions([]) == []
+    passed = format_feature_contributions(
         [{"feature": "transaction_amount", "contribution": 0.17}]
     )
     assert passed == [
-        ShapFeatureContribution(feature="transaction_amount", contribution=0.17)
+        FeatureContribution(feature="transaction_amount", contribution=0.17)
     ]
     detailed = generate_detailed_explanation(
         transaction_id="TXN001",
         decision="BLOCK",
         risk_score=88,
-        shap_features=passed,
+        feature_contributions=passed,
     )
     assert detailed.decision == "HIGH_RISK"
-    assert detailed.shap_features == passed
+    assert detailed.feature_contributions == passed
 
 
 def test_missing_optional_signals_use_breakdown() -> None:
@@ -274,7 +274,7 @@ def test_live_evaluate_pipeline_explanations() -> None:
     assert high_min.explanation.startswith("This transaction was flagged due to")
     assert high.reason_codes
     assert [factor.feature for factor in high_detail.factors] == high.reason_codes
-    assert high_detail.shap_features is None
+    assert high_detail.feature_contributions is None
 
     with TestClient(app) as client:
         health = client.get("/health")
