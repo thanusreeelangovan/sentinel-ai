@@ -48,6 +48,7 @@ The backend exposes feature-ablation impact estimates for the Isolation Forest m
 
 - **[Open SentinelAI](https://sentinel-ai-1-5u3s.onrender.com)**: deployed frontend application.
 - **[Backend health check](https://sentinel-ai-wmfu.onrender.com/health)**: API availability endpoint.
+- **[Deployed revision](https://sentinel-ai-wmfu.onrender.com/version)**: identifies the Git commit running on the backend.
 - **[Backend API documentation](https://sentinel-ai-wmfu.onrender.com/docs)**: interactive FastAPI documentation.
 
 > **Prototype notice:** SentinelAI currently uses simulated payments and browser-local demo activity. It is not connected to a real bank or UPI account and does not authorize, monitor or move real funds. Do not enter real UPI PINs, OTPs, card credentials or banking passwords.
