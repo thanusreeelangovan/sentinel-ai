@@ -804,6 +804,9 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     setTransaction(prev => ({
       ...prev,
       transaction_id: newTransactionId(),
+      user_id: scenario.id === 'demo-overnight'
+        ? `USR_OVERNIGHT_DEMO_${randomDigits(6)}`
+        : prev.user_id,
       amount: payee.defaultAmount,
       receiver_id: payee.vpa,
       receiver_name: payee.name,
