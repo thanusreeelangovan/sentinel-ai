@@ -25,6 +25,13 @@ class EvaluationSignals(BaseModel):
     human_probability: float
 
 
+class FeatureContribution(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    feature: str
+    contribution: float
+
+
 class EvaluateResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -42,3 +49,5 @@ class EvaluateResponse(BaseModel):
     signals: EvaluationSignals
     risk_score: Optional[float] = None
     minimal_explanation: Optional[str] = None
+    feature_contributions: list[FeatureContribution] = []
+    feature_attribution_method: str = "feature_ablation"
