@@ -84,6 +84,8 @@ export async function evaluateTransactionWithBackend(
       model_version: realData.model_version || 'iforest_v1',
       evaluated_at: realData.evaluated_at || new Date().toISOString(),
       latency_ms: Number(realData.latency_ms ?? realLatency),
+      feature_contributions: Array.isArray(realData.feature_contributions) ? realData.feature_contributions : [],
+      feature_attribution_method: realData.feature_attribution_method || 'feature_ablation',
       signals: realData.signals || {
         behavioral_cadence: 'NOT_MEASURED',
         geo_hop_velocity: 'NOT_MEASURED',
