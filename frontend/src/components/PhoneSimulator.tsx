@@ -2009,6 +2009,9 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
           setReportState('idle');
           setReportMessage('');
           setAccountBalance(DEFAULT_ACCOUNT.balance);
+          localStorage.setItem(BALANCE_STORAGE_KEY, String(DEFAULT_ACCOUNT.balance));
+          window.dispatchEvent(new Event('sentinel-balance-updated'));
+          persistHistory(INITIAL_RECENT_ACTIVITY);
           setAccountFrozen(false);
           setTakeoverDemo(false);
           setMfaCode('');
