@@ -1,9 +1,11 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from time import perf_counter
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.ml.iforest import get_iforest_service, score_anomaly
+from app.models.transaction import TransactionRecord
 from app.risk.decision import decide
 from app.risk.engine import RiskSignals, calculate_risk
 from app.risk.thresholds import APPROVE_MAX_SCORE, VERIFY_MAX_SCORE
@@ -114,9 +116,37 @@ def _build_signals(
     )
 
 
+def _recent_transaction_counts(transaction: Transaction, db: Session) -> tuple[int, int]:
+    """Count prior persisted transactions for this user in rolling windows."""
+    event_time = transaction.timestamp
+    base_filters = (
+        TransactionRecord.user_id == transaction.user_id,
+        TransactionRecord.timestamp <= event_time,
+        TransactionRecord.transaction_id != transaction.transaction_id,
+    )
+    count_5m = db.scalar(
+        select(func.count())
+        .select_from(TransactionRecord)
+        .where(
+            *base_filters,
+            TransactionRecord.timestamp >= event_time - timedelta(minutes=5),
+        )
+    )
+    count_30m = db.scalar(
+        select(func.count())
+        .select_from(TransactionRecord)
+        .where(
+            *base_filters,
+            TransactionRecord.timestamp >= event_time - timedelta(minutes=30),
+        )
+    )
+    return int(count_5m or 0), int(count_30m or 0)
+
+
 def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateResponse:
     started = perf_counter()
-    rules = evaluate_rules(transaction)
+    recent_5m_count, recent_30m_count = _recent_transaction_counts(transaction, db)
+    rules = evaluate_rules(transaction, recent_5m_count, recent_30m_count)
     anomaly = score_anomaly(transaction)
     signals = RiskSignals(
         anomaly=anomaly.anomaly_score,
