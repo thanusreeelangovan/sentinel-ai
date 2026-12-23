@@ -210,7 +210,7 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         reason_codes=reason_codes,
         risk_breakdown=risk.risk_breakdown,
         risk_score=risk.composite_score,
-        shap_features=feature_contributions,
+        feature_contributions=feature_contributions,
     )
     response = EvaluateResponse(
         transaction_id=transaction.transaction_id,
