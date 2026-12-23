@@ -69,7 +69,7 @@ export const PRESET_PAYEES: Payee[] = [
     category: 'P2P',
     initials: 'P',
     verified: false,
-    defaultAmount: 94500,
+    defaultAmount: 50000,
     defaultNote: 'Urgent transfer',
     presetRisk: 'high',
     receiver_type: 'unverified_p2p',
@@ -92,7 +92,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
   { id: 'demo-low', title: 'Low risk', subtitle: 'Known merchant, usual amount', accent: 'green', payee: PRESET_PAYEES[0] },
   { id: 'demo-low-2', title: 'Normal grocery payment', subtitle: 'Trusted merchant, normal behaviour', accent: 'green', payee: PRESET_PAYEES[1] },
   { id: 'demo-medium', title: 'Medium risk', subtitle: 'New merchant + unusual amount', accent: 'amber', payee: PRESET_PAYEES[2] },
-  { id: 'demo-high', title: 'High risk', subtitle: 'Large transfer + unverified receiver + device anomaly', accent: 'red', payee: PRESET_PAYEES[3] },
+  { id: 'demo-high', title: 'High-value suspicious transfer', subtitle: '₹50,000 · new recipient · unfamiliar device · repeated attempts', accent: 'red', payee: PRESET_PAYEES[3] },
   {
     id: 'demo-takeover',
     title: 'Account takeover',
