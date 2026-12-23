@@ -106,8 +106,8 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
   { id: 'demo-high', title: 'High-value suspicious transfer', subtitle: '₹50,000 · unverified recipient · unfamiliar device · unusual amount', accent: 'red', payee: PRESET_PAYEES[3] },
   {
     id: 'demo-overnight',
-    title: 'Overnight suspicious debit',
-    subtitle: '3:08 AM · ₹25,000 · new device · unknown recipient',
+    title: 'Overnight unauthorized debit alert',
+    subtitle: '3:08 AM · ₹25,000 already debited · alert raised after detection',
     accent: 'red',
     payee: {
       id: 'overnight.cashout@airtel',
