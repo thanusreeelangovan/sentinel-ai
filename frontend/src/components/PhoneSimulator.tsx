@@ -656,6 +656,9 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       decision: assessment?.decision,
       riskScore: assessment?.composite_score,
       riskReasons: assessment?.reason_codes,
+      riskExplanation: assessment?.explanation,
+      riskPolicy: assessment?.policy_applied,
+      riskContributions: assessment?.feature_contributions,
       direction: 'DEBIT',
     };
 
@@ -692,6 +695,9 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       decision: 'BLOCK',
       riskScore: assessment.composite_score,
       riskReasons: assessment.reason_codes,
+      riskExplanation: `SentinelAI blocked this ₹${formatAmount(transaction.amount)} payment to ${transaction.receiver_name || transaction.receiver_id}. ${assessment.reason_codes.map(consumerReason).join(' ')} No funds were deducted in this simulation.`,
+      riskPolicy: assessment.policy_applied,
+      riskContributions: assessment.feature_contributions,
       direction: 'DEBIT',
     };
     persistHistory([record, ...history].slice(0, 20));
@@ -797,6 +803,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     }
     const occurredAt = new Date();
     occurredAt.setHours(3, 8, 0, 0);
+    if (occurredAt.getTime() > Date.now()) occurredAt.setDate(occurredAt.getDate() - 1);
     const record: PaymentRecord = {
       id: crypto.randomUUID(),
       transactionId: newTransactionId(),
