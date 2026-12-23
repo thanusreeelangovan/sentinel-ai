@@ -143,6 +143,12 @@ See [docs/security-and-privacy.md](docs/security-and-privacy.md) for the current
 
 The payment flow includes a controlled account-takeover scenario to exercise hard-block behavior and independent recovery. Its recovery factor is not a bank-controlled authentication factor. In a real integration, recovery must rely on a trusted bank/PSP-controlled passkey, trusted-device approval or equivalent independent factor. Re-entering a potentially compromised UPI PIN must never be treated as account recovery.
 
-## CI
+## CI/CD and release verification
 
-GitHub Actions runs the frontend TypeScript/Vite build and backend pytest suite. Keep both checks passing before merging changes into the default branch.
+GitHub Actions runs on pushes and pull requests targeting `main`. The workflow builds the frontend with TypeScript/Vite and runs the backend pytest suite against PostgreSQL 16. It uses read-only repository permissions, cancels superseded runs on the same ref, and applies job timeouts. A manual `workflow_dispatch` trigger is also available.
+
+Both Render services are connected to this repository's `main` branch and currently use automatic deployment **On Commit**. Render therefore starts a deployment when a commit is pushed, independently of the GitHub Actions result. For a stricter release gate, open each service's Render Dashboard, go to **Settings → Auto-Deploy**, and change **On Commit** to **After CI Checks Pass**. Apply this to both the frontend and backend services. This prevents a failing CI run from being deployed.
+
+The backend exposes `/version`, which returns Render's `RENDER_GIT_COMMIT` value (or `local` during local development). After a deployment, compare that SHA with the intended GitHub commit. `/health` is a liveness endpoint and `/version` identifies the deployed revision.
+
+The current setup uses Render's Git integration for continuous deployment; no Render API key or deploy-hook secret is stored in GitHub Actions. Keep the GitHub Actions checks passing and verify both Render deploys are live before treating a release as complete.
