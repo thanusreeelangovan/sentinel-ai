@@ -19,12 +19,12 @@ import {
 import { 
   RiskAssessment, 
   SharedTransaction, 
-  SHAPFeature, 
+  HeuristicFeature, 
   LatencyStep, 
   AuditLogEntry 
 } from '../types/sentinel';
 import { 
-  generateSHAPFeatures, 
+  generateHeuristicFeatureNotes, 
   getLatencyBreakdown, 
   generateAuditLogs 
 } from '../services/riskEngine';
@@ -114,7 +114,7 @@ export const TelemetryDeck: React.FC<TelemetryDeckProps> = ({
   }
 
   // Generate dynamic SHAP features from actual transaction properties
-  const shapFeatures: SHAPFeature[] = generateSHAPFeatures(assessment, transaction);
+  const featureNotes: FeatureImpactNote[] = generateHeuristicFeatureNotes(assessment, transaction);
   const latencySteps: LatencyStep[] = getLatencyBreakdown(assessment.latency_ms);
   const auditLogs: AuditLogEntry[] = generateAuditLogs(assessment, transaction);
 
@@ -403,7 +403,7 @@ async def evaluate_transaction(
           </div>
 
           <div className="space-y-3">
-            {shapFeatures.map((feat, idx) => (
+            {featureNotes.map((feat, idx) => (
               <div 
                 key={idx} 
                 className="p-3.5 rounded-2xl border text-xs shadow-sm"
