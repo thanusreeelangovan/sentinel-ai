@@ -10,7 +10,7 @@ from app.explanation_reason.schemas import (
     ExplanationDecision,
     MinimalExplanation,
     RiskFactor,
-    ShapFeatureContribution,
+    FeatureContribution,
 )
 from app.risk.decision import decide
 from app.risk.weights import (
@@ -126,16 +126,16 @@ def engine_decision_from(
     return None
 
 
-def format_shap_contributions(
-    shap_features: Optional[Iterable[Any]] = None,
-) -> Optional[list[ShapFeatureContribution]]:
-    """Pass through existing SHAP values. Does not invent contributions."""
+def format_feature_contributions(
+    feature_contributions: Optional[Iterable[Any]] = None,
+) -> Optional[list[FeatureContribution]]:
+    """Pass through existing feature contribution estimates. Does not invent contributions."""
 
-    if shap_features is None:
+    if feature_contributions is None:
         return None
 
-    formatted: list[ShapFeatureContribution] = []
-    for item in shap_features:
+    formatted: list[FeatureContribution] = []
+    for item in feature_contributions:
         contribution = _coerce_shap_item(item)
         if contribution is not None:
             formatted.append(contribution)
@@ -204,7 +204,7 @@ def generate_detailed_explanation(
     reason_codes: Optional[Sequence[str]] = None,
     reason_texts: Optional[Sequence[str]] = None,
     risk_breakdown: Optional[RiskBreakdown] = None,
-    shap_features: Optional[Iterable[Any]] = None,
+    feature_contributions: Optional[Iterable[Any]] = None,
     risk_level: Optional[str] = None,
 ) -> DetailedExplanation:
     """Build the View-button payload from existing evaluation data."""
@@ -219,10 +219,10 @@ def generate_detailed_explanation(
         engine_decision=engine_decision_from(decision, risk_score=risk_score),
         risk_score=risk_score,
         summary=_detailed_analysis_text(
-            risk_score, factors, risk_breakdown, format_shap_contributions(shap_features)
+            risk_score, factors, risk_breakdown, format_feature_contributions(feature_contributions)
         ),
         factors=factors,
-        shap_features=format_shap_contributions(shap_features),
+        feature_contributions=format_feature_contributions(feature_contributions),
         risk_breakdown=risk_breakdown,
     )
 
@@ -247,7 +247,7 @@ def generate_detailed_explanation_from_result(
     result: EvaluationSource,
     *,
     reason_texts: Optional[Sequence[str]] = None,
-    shap_features: Optional[Iterable[Any]] = None,
+    feature_contributions: Optional[Iterable[Any]] = None,
 ) -> DetailedExplanation:
     return generate_detailed_explanation(
         transaction_id=result.transaction_id,
@@ -256,7 +256,7 @@ def generate_detailed_explanation_from_result(
         reason_codes=result.reason_codes,
         reason_texts=reason_texts,
         risk_breakdown=result.risk_breakdown,
-        shap_features=shap_features,
+        feature_contributions=feature_contributions,
         risk_level=getattr(result, "risk_level", None),
     )
 
@@ -402,7 +402,7 @@ def _detailed_analysis_text(
     risk_score: float,
     factors: Sequence[RiskFactor],
     risk_breakdown: Optional[RiskBreakdown] = None,
-    shap_features: Optional[Sequence[ShapFeatureContribution]] = None,
+    feature_contributions: Optional[Sequence[FeatureContribution]] = None,
 ) -> str:
     score = _format_score(risk_score)
     parts = [
@@ -428,25 +428,25 @@ def _detailed_analysis_text(
             f"receiver {float(risk_breakdown.receiver):.1f}, "
             f"behavioural {float(risk_breakdown.behavioral):.1f}."
         )
-    if shap_features:
+    if feature_contributions:
         contrib_bits = [
             f"{item.feature} {item.contribution:+.4f}"
-            for item in shap_features
+            for item in feature_contributions
         ][:8]
         if contrib_bits:
             parts.append("Feature contributions: " + ", ".join(contrib_bits) + ".")
     return " ".join(parts)
 
 
-def _coerce_shap_item(item: Any) -> Optional[ShapFeatureContribution]:
-    if isinstance(item, ShapFeatureContribution):
+def _coerce_shap_item(item: Any) -> Optional[FeatureContribution]:
+    if isinstance(item, FeatureContribution):
         return item
     if isinstance(item, Mapping):
         feature = item.get("feature")
         contribution = item.get("contribution")
         if feature is None or contribution is None:
             return None
-        return ShapFeatureContribution(
+        return FeatureContribution(
             feature=str(feature),
             contribution=float(contribution),
         )
@@ -459,7 +459,7 @@ def generate_smartphone_explanation(
     reason_codes: Optional[Sequence[str]] = None,
     risk_breakdown: Optional[RiskBreakdown] = None,
     risk_score: float = 0.0,
-    shap_features: Optional[Iterable[Any]] = None,
+    feature_contributions: Optional[Iterable[Any]] = None,
 ) -> str:
     """Build the View-button analysis text from existing engine signals."""
 
@@ -468,5 +468,5 @@ def generate_smartphone_explanation(
         risk_score,
         factors,
         risk_breakdown,
-        format_shap_contributions(shap_features),
+        format_feature_contributions(feature_contributions),
     )
