@@ -104,6 +104,12 @@ A clean split deployment is recommended:
 
 The repository previously documented Render-hosted frontend and backend URLs. Confirm the active service URLs and database attachment in the hosting dashboards before changing or deleting any existing service. If a credential was ever committed to Git, rotate it at the provider even after removing it from the current files.
 
+## Browser access PIN
+
+On first visit, the frontend asks the user to create a 6-digit browser access PIN. Subsequent page loads in that browser profile require the PIN to unlock the UI. The PIN is salted and derived with PBKDF2 before the verifier is stored in browser local storage; the plaintext PIN is not stored.
+
+This is a prototype convenience lock, not user authentication. It is local to one browser profile and does not create separate server-side user accounts, protect backend APIs, or synchronize across devices. Clearing browser storage resets it. Do not use it to protect real financial data. Production access control requires a verified identity provider and server-side session authorization.
+
 ## Current integration boundaries
 
 The current repository contains a payment-flow simulation and locally seeded activity records. The Activity section identifies its seeded records as sample records. A successful simulated payment does not move money through UPI or a bank.
