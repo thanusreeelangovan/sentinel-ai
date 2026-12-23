@@ -4,7 +4,7 @@ import {
   RiskBreakdown, 
   DecisionType, 
   RiskLevel,
-  SHAPFeature,
+  FeatureImpactNote,
   LatencyStep,
   AuditLogEntry
 } from '../types/sentinel';
@@ -172,14 +172,14 @@ export function calculateRiskAssessment(
 }
 
 /**
- * Generate SHAP Feature Attributions dynamically from actual transaction attributes
+ * Generate heuristic feature notes from transaction attributes. These are not SHAP values.
  */
-export function generateSHAPFeatures(assessment: RiskAssessment, tx: SharedTransaction): SHAPFeature[] {
+export function generateHeuristicFeatureNotes(assessment: RiskAssessment, tx: SharedTransaction): FeatureImpactNote[] {
   const { anomaly, velocity, receiver, behavioral } = assessment.risk_breakdown;
   const maxAllowed = tx.user_context?.usual_transaction_range?.max || 5000;
   const ratio = (tx.amount / maxAllowed).toFixed(1);
 
-  const features: SHAPFeature[] = [];
+  const features: FeatureImpactNote[] = [];
 
   // 1. Transaction Amount & Historical Deviation Feature
   const amountImpact = Math.round((anomaly - 20) * 0.45);
