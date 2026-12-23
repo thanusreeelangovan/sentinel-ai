@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.api.accounts import router as accounts_router
 from app.api.blocked_receivers import router as blocked_receivers_router
@@ -11,7 +12,7 @@ from app.api.lookups import router as lookups_router
 from app.api.transactions import router as transactions_router
 from app.core.config import get_cors_origins
 from app.reports import router as reports_router
-from app.db.session import init_db
+from app.db.session import get_engine, init_db
 from app.ml.iforest import get_iforest_service
 
 
@@ -61,3 +62,26 @@ def health():
 def version():
     """Expose the deployed Git revision for release verification."""
     return {"commit": os.getenv("RENDER_GIT_COMMIT", "local")}
+
+
+
+@app.get("/ready")
+def readiness():
+    """Check database and model dependencies without exposing internal errors."""
+    try:
+        with get_engine().connect() as connection:
+            connection.execute(text("SELECT 1"))
+        model = get_iforest_service()
+        if model.model_status != "success":
+            raise RuntimeError("Anomaly model is not ready")
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Service dependencies are not ready",
+        ) from exc
+
+    return {
+        "status": "ready",
+        "database": "ok",
+        "model": model.model_status,
+    }
