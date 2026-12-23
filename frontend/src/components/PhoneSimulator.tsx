@@ -656,6 +656,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       decision: assessment?.decision,
       riskScore: assessment?.composite_score,
       riskReasons: assessment?.reason_codes,
+      direction: 'DEBIT',
     };
 
     const updated = [record, ...history].slice(0, 20);
@@ -691,6 +692,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       decision: 'BLOCK',
       riskScore: assessment.composite_score,
       riskReasons: assessment.reason_codes,
+      direction: 'DEBIT',
     };
     persistHistory([record, ...history].slice(0, 20));
     onLogEvent?.('HIGH_RISK_TRANSACTION_BLOCKED', {
@@ -834,12 +836,12 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   };
 
   const runDemo = (scenario: DemoScenario) => {
-    if (scenario.id === 'demo-overnight') {
-      simulateOvernightDebit();
-      return;
-    }
     if (accountFrozen) {
       setPinError('Payments are temporarily frozen after account recovery. Reset the simulator to start a new demo session.');
+      return;
+    }
+    if (scenario.id === 'demo-overnight') {
+      simulateOvernightDebit();
       return;
     }
 
