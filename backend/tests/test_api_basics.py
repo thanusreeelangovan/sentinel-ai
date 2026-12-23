@@ -56,3 +56,14 @@ def test_version_reports_render_revision(client, monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"commit": "test-commit-sha"}
+
+
+def test_readiness_checks_database_and_model_dependencies(client) -> None:
+    response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ready",
+        "database": "ok",
+        "model": "success",
+    }
