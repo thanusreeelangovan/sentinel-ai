@@ -37,6 +37,20 @@ app.include_router(lookups_router)
 app.include_router(reports_router)
 
 
+@app.get("/")
+def root():
+    return {
+        "service": "SentinelAI API",
+        "status": "ok",
+        "health": "/health",
+        "docs": "/docs",
+        "evaluate": {
+            "method": "POST",
+            "path": "/transactions/evaluate",
+        },
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
