@@ -29,6 +29,14 @@ This is only a UI lock for the prototype. It is not a verified identity, does no
 
 In addition to the weighted risk score, the backend applies a policy hard block when all of the following occur together: the amount is at least five times the user's usual upper transaction range, the recipient is unfamiliar or unverified, the device is unfamiliar, and the amount is outside the usual range. This is a prototype policy requiring validation against representative data before production use. It does not treat a high amount alone as proof of fraud.
 
+## Overnight debit alert simulation
+
+The frontend includes a fictional post-transaction external-debit alert at 3:08 AM. It reduces the browser-local simulated balance and creates a flagged Activity record. This illustrates an account-monitoring workflow after an external debit appears in an account feed. It does not prove that attacks generally occur at that time, connect to a bank, generate a real push notification, reverse a payment, or freeze a real account. A production implementation would require consented provider transaction events, secure notification infrastructure, and a bank/PSP process for dispute, recall or account restriction.
+
+## Explainability method
+
+The backend currently returns feature-ablation impact estimates from the Isolation Forest service. It replaces one feature at a time with the training mean and observes the change in the model's raw anomaly score. These estimates are not SHAP values and should not be labelled SHAP or TreeSHAP. The user-facing report also explains the actual rule codes and the weighted anomaly, velocity, recipient and behavioural component scores. A true SHAP implementation would require selecting and validating a compatible explainer, testing its background dataset and runtime cost, and verifying that attributions are faithful to the deployed model.
+
 ## Proposed data flow
 
 - A user authenticates through an established identity provider.
