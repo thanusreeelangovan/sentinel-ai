@@ -233,7 +233,6 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const [selectedRecord, setSelectedRecord] = useState<PaymentRecord | null>(null);
   const [lastReceipt, setLastReceipt] = useState<PaymentRecord | null>(null);
   const [blockedReceivers, setBlockedReceivers] = useState<string[]>(loadBlocked);
-  const [highRiskAcknowledged, setHighRiskAcknowledged] = useState(false);
   const [reportReason, setReportReason] = useState('Suspected scam');
   const [reportState, setReportState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [reportMessage, setReportMessage] = useState('');
@@ -248,6 +247,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<number | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
+  const recordedRiskTransactionRef = useRef<string | null>(null);
 
   const filteredContacts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -644,11 +644,41 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     persistHistory(updated);
     setLastReceipt(record);
     setScreen('result');
-    setHighRiskAcknowledged(false);
     onLogEvent?.('PAYMENT_PROCESSED', {
       transaction_id: record.transactionId,
       upi_transaction_id: record.upiTransactionId,
       decision: assessment?.decision,
+    });
+  };
+
+  const recordBlockedTransaction = () => {
+    if (!assessment || assessment.decision !== 'BLOCK') return;
+    if (recordedRiskTransactionRef.current === transaction.transaction_id) return;
+    recordedRiskTransactionRef.current = transaction.transaction_id;
+    const record: PaymentRecord = {
+      id: crypto.randomUUID(),
+      transactionId: transaction.transaction_id,
+      upiTransactionId: 'NOT_PROCESSED',
+      referenceNumber: transaction.transaction_id,
+      recipientName: transaction.receiver_name || transaction.receiver_id,
+      recipientId: transaction.receiver_id,
+      amount: transaction.amount,
+      currency: transaction.currency,
+      timestamp: transaction.timestamp,
+      status: 'Blocked',
+      method: paymentMethod,
+      bankName: DEFAULT_ACCOUNT.bankName,
+      accountMask: DEFAULT_ACCOUNT.accountMask,
+      note: transaction.note,
+      decision: 'BLOCK',
+      riskScore: assessment.composite_score,
+      riskReasons: assessment.reason_codes,
+    };
+    persistHistory([record, ...history].slice(0, 20));
+    onLogEvent?.('HIGH_RISK_TRANSACTION_BLOCKED', {
+      transaction_id: transaction.transaction_id,
+      score: assessment.composite_score,
+      reason_codes: assessment.reason_codes,
     });
   };
 
@@ -658,6 +688,8 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       return;
     }
     if (!assessment || screen !== 'pipeline') return;
+
+    if (assessment.decision === 'BLOCK') recordBlockedTransaction();
 
     if (assessment.risk_level === 'LOW') {
       completePayment();
@@ -681,7 +713,6 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const cancelRiskPayment = () => {
     setLastReceipt(null);
     setScreen('home');
-    setHighRiskAcknowledged(false);
     onReset();
   };
 
@@ -1691,35 +1722,30 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
                   <p className={`text-[10px] ${reportState === 'error' ? 'text-red-400' : 'text-zinc-400'}`}>{reportMessage}</p>
                 )}
 
-                <label className="flex items-start gap-2 mt-3 text-[10px] text-zinc-400">
-                  <input
-                    type="checkbox"
-                    checked={highRiskAcknowledged}
-                    onChange={event => setHighRiskAcknowledged(event.target.checked)}
-                    className="mt-0.5"
-                  />
-                  I recognize this receiver and understand SentinelAI recommends cancelling the payment.
-                </label>
+                <p className="mt-3 rounded-xl border border-red-900/70 bg-red-950/30 p-3 text-[10px] leading-relaxed text-red-200">
+                  This transaction is blocked by SentinelAI policy. Re-entering the UPI PIN cannot override a high-risk decision.
+                </p>
               </div>
             )}
 
             <div className="space-y-2 mt-6">
-              <button onClick={cancelRiskPayment} className="w-full py-3 rounded-2xl bg-white text-black text-xs font-bold">Cancel payment</button>
-              <button
-                disabled={assessment.risk_level === 'HIGH' && !highRiskAcknowledged}
-                onClick={() => {
-                  setPin('');
-                  setPinError(null);
-                  setScreen('stepup_pin');
-                }}
-                className={`w-full py-3 rounded-2xl text-xs font-bold border ${
-                  assessment.risk_level === 'HIGH'
-                    ? 'border-red-700 text-red-300 disabled:opacity-40'
-                    : 'border-amber-700 text-amber-300'
-                }`}
-              >
-                {assessment.risk_level === 'HIGH' ? 'Continue with verification' : 'Verify and continue'}
-              </button>
+              {assessment.risk_level === 'HIGH' ? (
+                <div className="rounded-xl border border-red-900 bg-red-950/30 p-3 text-center text-xs font-bold text-red-200">
+                  Payment blocked · No override available
+                </div>
+              ) : (
+                <button
+                  onClick={() => {
+                    setPin('');
+                    setPinError(null);
+                    setScreen('stepup_pin');
+                  }}
+                  className="w-full py-3 rounded-2xl border border-amber-700 text-amber-300 text-xs font-bold"
+                >
+                  Verify and continue
+                </button>
+              )}
+              <button onClick={cancelRiskPayment} className="w-full py-3 rounded-2xl bg-white text-black text-xs font-bold">Return to payments</button>
             </div>
           </div>
         )}
