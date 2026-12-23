@@ -30,7 +30,7 @@ The composite risk score currently combines Isolation Forest anomaly, transactio
 
 The browser simulator starts with a fictional available balance of ₹2,00,000. The Croma Electronics laptop scenario uses a ₹96,000 payment, leaving enough balance to continue the demonstration. Successful simulated payments and the overnight alert update this browser-local balance.
 
-The overnight scenario represents an externally initiated ₹25,000 debit appearing in account activity at 3:08 AM. It creates a security alert, lowers the simulated balance, and adds a flagged record to Activity. This is a post-transaction monitoring example: it demonstrates detection and customer notification, not pre-authorization blocking or recovery of already-debited funds. It is not a live bank feed or a push notification service.
+The overnight scenario represents an externally initiated ₹25,000 debit appearing in account activity at 3:08 AM. It creates a security alert, lowers the simulated balance, and adds a flagged record to Activity. This is a post-transaction monitoring example: it demonstrates detection and customer notification, not pre-authorization blocking or recovery of already-debited funds. If the user enables browser notifications, the scenario can also trigger a desktop notification while the browser is running. It is not a live bank feed or background push-notification service.
 
 ## Explainability boundary
 
