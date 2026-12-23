@@ -812,16 +812,20 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       note: payee.defaultNote,
       // The takeover demo intentionally assumes the attacker has the registered
       // phone and correct UPI PIN. Context, not credential failure, stops it.
-      device_type: scenario.takeover
-        ? 'ios'
-        : payee.presetRisk === 'high'
-          ? 'android_emulator'
-          : 'ios',
-      device_id: scenario.takeover
-        ? 'DEV_APPL_IPHONE_15_PRO_ENCLAVE'
-        : payee.presetRisk === 'high'
-          ? 'DEV_ROOTED_EMU_X86'
-          : 'DEV_APPL_IPHONE_15_PRO_ENCLAVE',
+      device_type: scenario.id === 'demo-overnight'
+        ? 'new_device'
+        : scenario.takeover
+          ? 'ios'
+          : payee.presetRisk === 'high'
+            ? 'android_emulator'
+            : 'ios',
+      device_id: scenario.id === 'demo-overnight'
+        ? 'DEV_NEW_UNRECOGNIZED_ANDROID'
+        : scenario.takeover
+          ? 'DEV_APPL_IPHONE_15_PRO_ENCLAVE'
+          : payee.presetRisk === 'high'
+            ? 'DEV_ROOTED_EMU_X86'
+            : 'DEV_APPL_IPHONE_15_PRO_ENCLAVE',
     }));
     setPinError(null);
     setScreen('amount');
