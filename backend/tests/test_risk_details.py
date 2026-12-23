@@ -17,7 +17,7 @@ if str(BACKEND) not in sys.path:
 from fastapi.testclient import TestClient
 
 from app.db.session import init_db
-from app.explanation_reason.services import format_shap_contributions
+from app.explanation_reason.services import format_feature_contributions
 from app.main import app
 from app.rules.state import reset_rule_state
 
@@ -138,7 +138,7 @@ def test_risk_details_maps_engine_decisions() -> None:
             detail = details.json()
             assert detail["decision"] == DECISION_MAP[body["decision"]]
             assert detail["engine_decision"] == body["decision"]
-            assert detail["shap_features"] is None
+            assert detail["feature_contributions"] is None
 
 
 def test_view_endpoint_explains_original_evaluation() -> None:
@@ -159,7 +159,7 @@ def test_view_endpoint_explains_original_evaluation() -> None:
         assert [factor["feature"] for factor in detail["factors"]] == body["reason_codes"]
         assert "performed analysis" in detail["summary"].lower()
         assert f"{body['risk_score']:.2f}" in detail["summary"]
-        assert detail["shap_features"] is None
+        assert detail["feature_contributions"] is None
 
         listed = client.get(f"/transactions/{txn_id}")
         assert listed.status_code == 200
@@ -167,16 +167,16 @@ def test_view_endpoint_explains_original_evaluation() -> None:
         assert listed.json()["composite_score"] == body["composite_score"]
 
 
-def test_shap_passthrough_without_fabricating_values() -> None:
-    assert format_shap_contributions(None) is None
+def test_feature_contributions_passthrough_without_fabricating_values() -> None:
+    assert format_feature_contributions(None) is None
     real = [{"feature": "transaction_amount", "contribution": 0.17}]
-    assert format_shap_contributions(real)[0].contribution == 0.17
+    assert format_feature_contributions(real)[0].contribution == 0.17
     with _client() as client:
         body = client.post("/evaluate", json=NORMAL).json()
         detail = client.get(
             f"/transactions/{body['transaction_id']}/risk-details"
         ).json()
-        assert detail["shap_features"] is None
+        assert detail["feature_contributions"] is None
 
 
 def test_existing_evaluate_and_list_routes_still_work() -> None:
