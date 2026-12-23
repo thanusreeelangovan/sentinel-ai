@@ -1,7 +1,7 @@
 export type DecisionType = 'APPROVE' | 'VERIFY' | 'BLOCK';
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 export type PaymentMethod = 'CONTACT' | 'PHONE' | 'UPI_ID' | 'QR' | 'BANK_TRANSFER' | 'DEMO';
-export type PaymentStatus = 'Payment processed' | 'Cancelled' | 'Blocked';
+export type PaymentStatus = 'Payment processed' | 'Cancelled' | 'Blocked' | 'Flagged for review';
 
 export interface LocationData {
   latitude: number;
@@ -56,6 +56,8 @@ export interface RiskAssessment {
   model_version: string;
   evaluated_at: string;
   latency_ms: number;
+  feature_contributions?: Array<{ feature: string; contribution: number }>;
+  feature_attribution_method?: string;
   signals: {
     behavioral_cadence: string;
     geo_hop_velocity: string;
@@ -147,9 +149,11 @@ export interface PaymentRecord {
   bankName: string;
   accountMask: string;
   note?: string;
-  decision?: DecisionType;
+  decision?: DecisionType | 'ALERT';
   riskScore?: number;
   riskReasons?: string[];
+  riskExplanation?: string;
+  direction?: 'DEBIT' | 'CREDIT';
 }
 
 export interface DemoScenario {
