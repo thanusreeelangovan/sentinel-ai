@@ -102,18 +102,8 @@ export const PRESET_PAYEES: Payee[] = [
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
   { id: 'demo-low', title: 'Low risk', subtitle: 'Known merchant, usual amount', accent: 'green', payee: PRESET_PAYEES[0] },
-  { id: 'demo-low-2', title: 'Normal grocery payment', subtitle: 'Trusted merchant, normal behaviour', accent: 'green', payee: PRESET_PAYEES[1] },
   { id: 'demo-medium', title: 'Medium risk · laptop purchase', subtitle: '₹96,000 · first-time electronics merchant · recognised device', accent: 'amber', payee: PRESET_PAYEES[2] },
   { id: 'demo-high', title: 'High-value suspicious transfer', subtitle: '₹50,000 · unverified recipient · unfamiliar device · unusual amount', accent: 'red', payee: PRESET_PAYEES[3] },
-  {
-    id: 'demo-takeover',
-    title: 'Account takeover',
-    subtitle: '3:08 AM · ₹80,000 · stolen PIN assumed',
-    accent: 'red',
-    payee: PRESET_PAYEES[4],
-    takeover: true,
-    demoTimestamp: '2026-10-09T03:08:00+05:30',
-  },
   {
     id: 'demo-overnight',
     title: 'Overnight suspicious debit',
