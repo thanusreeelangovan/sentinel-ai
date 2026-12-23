@@ -13,7 +13,7 @@ ExplanationDecision = Literal["APPROVE", "MEDIUM_RISK", "HIGH_RISK"]
 
 
 class FeatureContribution(BaseModel):
-    """A single SHAP feature contribution from the existing model, when available."""
+    """A model feature impact estimate derived from feature ablation."""
 
     model_config = ConfigDict(extra="forbid")
 
