@@ -26,6 +26,16 @@ The product is organized around a consumer financial workspace: Home, Activity, 
 
 The composite risk score currently combines Isolation Forest anomaly, transaction velocity, recipient and behavioral signals. The explanation layer describes the completed risk result and does not independently score transactions.
 
+## Demo scenarios and account balance
+
+The browser simulator starts with a fictional available balance of ₹2,00,000. The Croma Electronics laptop scenario uses a ₹96,000 payment, leaving enough balance to continue the demonstration. Successful simulated payments and the overnight alert update this browser-local balance.
+
+The overnight scenario represents an externally initiated ₹25,000 debit appearing in account activity at 3:08 AM. It creates a security alert, lowers the simulated balance, and adds a flagged record to Activity. This is a post-transaction monitoring example: it demonstrates detection and customer notification, not pre-authorization blocking or recovery of already-debited funds. It is not a live bank feed or a push notification service.
+
+## Explainability boundary
+
+The backend exposes feature-ablation impact estimates for the Isolation Forest model. Each feature is compared with its training-set baseline to estimate how the model's anomaly score changes. These estimates are not SHAP values. The report also explains the weighted anomaly, velocity, recipient and behavioural components, plus each triggered rule. Do not describe the current ablation output as TreeSHAP or SHAP.
+
 ## Technology
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS
