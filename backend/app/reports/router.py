@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.reports.schemas import CreateReportRequest, ReportResponse
 from app.services.receiver_report import persist_receiver_report, sender_has_reported
+from app.services.queries import get_transaction
 
 router = APIRouter(prefix="/reports", tags=["User Reporting"])
 
@@ -99,17 +100,28 @@ def create_report(
         )
 
     # 3. Risk Status Validation
+    tx_id = str(payload.transaction_context.get("transaction_id", "NO_TX_ID"))
     if payload.risk_score < EXTREMELY_HIGH_RISK_THRESHOLD:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=(
-                f"Invalid risk status: Only receivers flagged as 'extremely high risk' "
-                f"(risk_score >= {EXTREMELY_HIGH_RISK_THRESHOLD}) can be reported. Provided score: {payload.risk_score}."
-            ),
+        # A policy hard block can be HIGH risk even when its weighted score is
+        # below 75. In that case, accept a report only when the persisted
+        # evaluation independently confirms BLOCK for this exact receiver.
+        transaction = get_transaction(db, tx_id) if tx_id != "NO_TX_ID" else None
+        matches_blocked_evaluation = (
+            transaction is not None
+            and transaction.decision == "BLOCK"
+            and transaction.receiver_id == payload.receiver_id
+            and abs(transaction.composite_score - payload.risk_score) < 0.11
         )
+        if not matches_blocked_evaluation:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Invalid risk status: Only receivers flagged as high risk "
+                    f"(risk_score >= {EXTREMELY_HIGH_RISK_THRESHOLD}) or a persisted BLOCK policy can be reported."
+                ),
+            )
 
     # 4. One report per user
-    tx_id = str(payload.transaction_context.get("transaction_id", "NO_TX_ID"))
     if payload.sender_id in _submitted_reports_cache or sender_has_reported(db, payload.sender_id):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
