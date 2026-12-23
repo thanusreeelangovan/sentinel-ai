@@ -70,7 +70,7 @@ export interface RiskAssessment {
   };
 }
 
-export interface SHAPFeature {
+export interface FeatureImpactNote {
   name: string;
   category: string;
   impact_score: number;
