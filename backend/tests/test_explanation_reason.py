@@ -152,7 +152,7 @@ def test_minimal_explanation_uses_at_most_two_reasons() -> None:
     assert "unfamiliar beneficiary" not in result.explanation
 
 
-def test_detailed_explanation_without_inventing_shap() -> None:
+def test_detailed_explanation_without_inventing_feature_contributions() -> None:
     result = generate_detailed_explanation(
         transaction_id="TXN001",
         decision="VERIFY",
@@ -170,7 +170,7 @@ def test_detailed_explanation_without_inventing_shap() -> None:
     assert all(factor.impact is not None for factor in result.factors)
 
 
-def test_shap_passthrough_only_when_provided() -> None:
+def test_feature_contributions_passthrough_only_when_provided() -> None:
     assert format_feature_contributions(None) is None
     assert format_feature_contributions([]) == []
     passed = format_feature_contributions(
