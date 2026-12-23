@@ -284,6 +284,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const persistHistory = (records: PaymentRecord[]) => {
     setHistory(records);
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(records));
+    window.dispatchEvent(new Event('sentinel-activity-updated'));
   };
 
   const persistBlocked = (blocked: string[]) => {
@@ -1878,7 +1879,6 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
           setSelectedContact(null);
           setAmountInput('');
           setNote('');
-          setHighRiskAcknowledged(false);
           setReportState('idle');
           setReportMessage('');
           setAccountBalance(DEFAULT_ACCOUNT.balance);
