@@ -149,6 +149,7 @@ export interface PaymentRecord {
   note?: string;
   decision?: DecisionType;
   riskScore?: number;
+  riskReasons?: string[];
 }
 
 export interface DemoScenario {
