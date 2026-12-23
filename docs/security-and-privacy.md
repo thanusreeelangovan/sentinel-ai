@@ -6,6 +6,12 @@ SentinelAI demonstrates pre-authorization risk evaluation. It is not connected t
 
 The frontend demo data and browser local storage are not a secure financial-data store. They exist only for a local demonstration. The repository still needs production authentication and authorization before it can handle real user financial data.
 
+## Prototype browser access PIN
+
+The frontend includes a local browser-profile lock. On first use, the visitor creates a 6-digit access PIN. The app prompts for it again after each full page load. The frontend stores a salted PBKDF2-derived verifier in local storage rather than the plaintext PIN.
+
+This is only a UI lock for the prototype. It is not a verified identity, does not create a unique server-side account, does not authorize API requests, and cannot protect data from someone with browser developer-tools access or control of the browser profile. It is not a substitute for OIDC/OAuth2 authentication, server-side sessions, or database ownership checks. Clearing local storage resets the lock.
+
 ## Security findings to address
 
 1. **Identity must come from a verified server-side session.** A client-supplied user_id, query parameter, or X-Authenticated-User-Id header is not proof of identity. Never trust it for authorization.
