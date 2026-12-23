@@ -8,7 +8,7 @@ interface Props { page: WorkspacePage; onNavigate: (page: WorkspacePage) => void
 const money = (value: number) => '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const ACTIVITY_STORAGE_KEY = 'sentinel_recent_activity';
 const BALANCE_STORAGE_KEY = 'sentinel_account_balance';
-const loadAccountBalance = () => { const value = Number(localStorage.getItem(BALANCE_STORAGE_KEY)); return Number.isFinite(value) && value >= 0 ? value : 200000; };
+const loadAccountBalance = () => { const raw = localStorage.getItem(BALANCE_STORAGE_KEY); if (raw === null) return 200000; const value = Number(raw); return Number.isFinite(value) && value >= 0 ? value : 200000; };
 const categoryFor = (record: PaymentRecord) => { const text = (record.note + ' ' + record.recipientName).toLowerCase(); if (/coffee|dinner|food|cafe|restaurant/.test(text)) return 'Food & dining'; if (/metro|grocery|basket|mart/.test(text)) return 'Groceries'; if (/trip|cab|travel|booking/.test(text)) return 'Travel'; return 'Shopping & other'; };
 const loadActivityRecords = (): PaymentRecord[] => {
   try {
