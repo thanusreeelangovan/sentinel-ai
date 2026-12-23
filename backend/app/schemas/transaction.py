@@ -38,7 +38,7 @@ class Transaction(BaseModel):
         ...,
         gt=0,
         le=100000,
-        description="Transaction amount in INR, strictly between ₹1.00 and ₹1,00,000.00 (NPCI/RBI limit)",
+        description="Prototype per-transaction validation cap in INR; this is not a universal UPI limit.",
     )
     currency: str
     receiver_id: str
