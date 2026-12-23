@@ -25,6 +25,10 @@ This is only a UI lock for the prototype. It is not a verified identity, does no
 9. **Abuse controls.** Add rate limits, request-size limits, schema validation, replay/idempotency handling, CSRF protection when cookie sessions are used, and security headers.
 10. **Operational controls.** Add dependency scanning, secret scanning, database backups, incident response, access reviews and independent penetration testing before production.
 
+## High-confidence payment block
+
+In addition to the weighted risk score, the backend applies a policy hard block when all of the following occur together: the amount is at least five times the user's usual upper transaction range, the recipient is unfamiliar or unverified, the device is unfamiliar, and the amount is outside the usual range. This is a prototype policy requiring validation against representative data before production use. It does not treat a high amount alone as proof of fraud.
+
 ## Proposed data flow
 
 - A user authenticates through an established identity provider.
