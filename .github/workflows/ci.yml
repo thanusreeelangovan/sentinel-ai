@@ -65,3 +65,5 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
       - run: pytest -q
+      - name: Run synthetic ML benchmark
+        run: python -m scripts.evaluate_ml
