@@ -639,6 +639,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       note: transaction.note,
       decision: assessment?.decision,
       riskScore: assessment?.composite_score,
+      riskReasons: assessment?.reason_codes,
     };
 
     const updated = [record, ...history].slice(0, 20);
