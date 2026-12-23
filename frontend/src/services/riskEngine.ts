@@ -317,7 +317,7 @@ export function getLatencyBreakdown(totalLatencyMs: number = 38): LatencyStep[] 
       category: 'DISPATCH',
       latency_ms: Math.round(step6 * 10) / 10,
       sla_target_ms: 10.0,
-      description: 'Fast TreeSHAP attribution compilation and cryptographically signed authorization token.',
+      description: 'Heuristic feature-note formatting for the demo report; no SHAP computation or authorization token is produced.',
       status: 'passed'
     }
   ];
