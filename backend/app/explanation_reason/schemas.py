@@ -12,7 +12,7 @@ EngineDecision = Literal["APPROVE", "VERIFY", "BLOCK"]
 ExplanationDecision = Literal["APPROVE", "MEDIUM_RISK", "HIGH_RISK"]
 
 
-class ShapFeatureContribution(BaseModel):
+class FeatureContribution(BaseModel):
     """A single SHAP feature contribution from the existing model, when available."""
 
     model_config = ConfigDict(extra="forbid")
@@ -52,5 +52,5 @@ class DetailedExplanation(BaseModel):
     risk_score: float
     summary: str
     factors: list[RiskFactor] = Field(default_factory=list)
-    shap_features: Optional[list[ShapFeatureContribution]] = None
+    feature_contributions: Optional[list[FeatureContribution]] = None
     risk_breakdown: Optional[RiskBreakdown] = None
