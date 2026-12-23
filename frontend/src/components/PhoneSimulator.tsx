@@ -1507,6 +1507,10 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
               <p className="text-[10px] text-zinc-500 mt-1">{transaction.receiver_id}</p>
             </div>
 
+            <div className="mt-4 rounded-xl border border-red-900/70 bg-red-950/30 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-red-300">Outgoing debit attempt · 3:08 AM</p>
+              <p className="text-[10px] text-zinc-300 mt-1 leading-relaxed">An unauthorized transfer was initiated from the customer's account while they were likely unavailable to respond. The beneficiary shown above is where the attacker attempted to send the funds.</p>
+            </div>
             <p className="text-xs text-zinc-400 mt-4 leading-relaxed">
               This payment strongly differs from your normal account activity.
             </p>
