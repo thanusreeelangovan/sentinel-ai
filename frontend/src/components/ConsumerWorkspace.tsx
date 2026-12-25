@@ -113,9 +113,25 @@ const SafetyPage: React.FC = () => {
     if (isEvaluatingIncoming) return;
     setIsEvaluatingIncoming(true);
     setIncomingResult('');
-    const occurredAt = new Date();
-    occurredAt.setHours(3, 8, 0, 0);
-    if (occurredAt.getTime() > Date.now()) occurredAt.setDate(occurredAt.getDate() - 1);
+    const indiaDateParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const datePart = (type: string) => indiaDateParts.find(part => part.type === type)?.value || '';
+    let occurredAt = `${datePart('year')}-${datePart('month')}-${datePart('day')}T03:08:00+05:30`;
+    if (new Date(occurredAt).getTime() > Date.now()) {
+      const previousDay = new Date(new Date(occurredAt).getTime() - 24 * 60 * 60 * 1000);
+      const previousParts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(previousDay);
+      const previousPart = (type: string) => previousParts.find(part => part.type === type)?.value || '';
+      occurredAt = `${previousPart('year')}-${previousPart('month')}-${previousPart('day')}T03:08:00+05:30`;
+    }
     const tx: SharedTransaction = {
       transaction_id: 'TXN-INCOMING-' + crypto.randomUUID(),
       user_id: 'USR_DEMO_UNATTENDED',
@@ -124,7 +140,7 @@ const SafetyPage: React.FC = () => {
       receiver_id: 'unknown.sender@unverified',
       receiver_name: 'Unverified incoming sender',
       receiver_type: 'unverified_p2p',
-      timestamp: occurredAt.toISOString(),
+      timestamp: occurredAt,
       device_id: 'DEV_NEW_UNRECOGNIZED_ANDROID',
       device_type: 'new_device',
       device_name: 'Unrecognised device context',
