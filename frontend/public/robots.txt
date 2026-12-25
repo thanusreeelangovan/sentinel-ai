@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sentinel-ai-1-5u3s.onrender.com/sitemap.xml
