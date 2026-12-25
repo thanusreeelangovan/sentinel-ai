@@ -29,6 +29,12 @@ This is only a UI lock for the prototype. It is not a verified identity, does no
 
 In addition to the weighted risk score, the backend applies a policy hard block when all of the following occur together: the amount is at least five times the user's usual upper transaction range, the recipient is unfamiliar or unverified, the device is unfamiliar, and the amount is outside the usual range. This is a prototype policy requiring validation against representative data before production use. It does not treat a high amount alone as proof of fraud.
 
+## Signed incoming transaction event endpoint
+
+The backend now exposes `POST /webhooks/transactions/incoming` for server-to-server event ingestion. It requires a configured `SENTINELAI_WEBHOOK_SECRET` and a timestamped HMAC-SHA256 signature in `X-Sentinel-Signature` and `X-Sentinel-Timestamp`. The signature covers the exact raw request body and timestamp; timestamps outside a five-minute window are rejected. Transaction IDs are used for idempotency so a retry returns the stored decision rather than evaluating the same event again.
+
+The endpoint persists the risk assessment and audit evidence and returns a provider action recommendation. This is not sufficient to stop a real credit by itself. Only an authorised bank/payment provider can enforce a hold or rejection before settlement. There is no live provider integration in this prototype. The webhook secret must be stored only in backend environment configuration and must never be exposed to the browser.
+
 ## Overnight debit alert simulation
 
 The frontend includes a fictional post-transaction external-debit alert at 3:08 AM. It reduces the browser-local simulated balance and creates a flagged Activity record. This illustrates an account-monitoring workflow after an external debit appears in an account feed. It does not prove that attacks generally occur at that time, connect to a bank, generate a real push notification, reverse a payment, or freeze a real account. A production implementation would require consented provider transaction events, secure notification infrastructure, and a bank/PSP process for dispute, recall or account restriction.
