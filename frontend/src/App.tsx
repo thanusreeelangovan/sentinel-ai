@@ -4,7 +4,7 @@ import { Header } from './components/Header';
 import { PhoneSimulator } from './components/PhoneSimulator';
 import { RiskInspector } from './components/RiskInspector';
 import { ConsumerWorkspace, WorkspacePage } from './components/ConsumerWorkspace';
-import { INITIAL_TRANSACTION } from './data/mockData';
+import { DEFAULT_ACCOUNT, INITIAL_RECENT_ACTIVITY, INITIAL_TRANSACTION } from './data/mockData';
 import { checkBackendHealth, DEFAULT_BACKEND_URL, evaluateTransactionWithBackend } from './services/apiClient';
 import { RiskAssessment, SharedTransaction } from './types/sentinel';
 
@@ -106,6 +106,21 @@ export const App: React.FC = () => {
   const [pipelineStep,setPipelineStep]=useState(0);
   const [isRealBackend,setIsRealBackend]=useState(false);
   const [backendError,setBackendError]=useState<string|null>(null);
+  const handlePinReady = (pin: string) => {
+    // A newly created demo PIN represents a fresh demo user, not a returning account.
+    // Reset browser-persisted demo data before PhoneSimulator mounts.
+    localStorage.setItem('sentinel_account_balance', String(DEFAULT_ACCOUNT.balance));
+    localStorage.setItem('sentinel_recent_activity', JSON.stringify(INITIAL_RECENT_ACTIVITY));
+    localStorage.setItem('sentinel_blocked_receivers', JSON.stringify([]));
+    setTransaction({
+      ...INITIAL_TRANSACTION,
+      transaction_id: `TXN-UPI-${crypto.randomUUID()}`,
+      user_id: `USR_DEMO_${crypto.randomUUID()}`,
+      timestamp: new Date().toISOString(),
+    });
+    setAssessment(null);
+    setTransactionPin(pin);
+  };
   const refreshBackend=useCallback(async()=>{const status=await checkBackendHealth(DEFAULT_BACKEND_URL);setIsRealBackend(status.isConnected);setBackendError(status.error||null);},[]);
   useEffect(()=>{refreshBackend();},[refreshBackend]);
   const handleLogEvent=(eventType:string,details:Record<string,unknown>|string)=>{const payload=typeof details==='string'?details:JSON.stringify(details);console.info('[SentinelAI audit]',eventType,payload);};
@@ -118,5 +133,5 @@ export const App: React.FC = () => {
   };
   const handleReset=()=>{setAssessment(null);setIsProcessing(false);setPipelineStep(0);};
   const renderPayment=()=> <div className="space-y-5"><div className="flex justify-center"><PhoneSimulator transactionPin={transactionPin || ''} transaction={transaction} setTransaction={setTransaction} assessment={assessment} evaluationError={backendError} onExecuteTransaction={handleExecuteTransaction} onReset={handleReset} isProcessing={isProcessing} pipelineStep={pipelineStep} onLogEvent={handleLogEvent}/></div>{assessment && <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5"><div className="mb-3"><h2 className="text-lg font-bold">Payment risk assessment</h2><p className="text-xs text-zinc-500 mt-1">Signals and decision details for this payment.</p></div><RiskInspector assessment={assessment} transaction={transaction} isRealBackend={isRealBackend} backendError={backendError}/></section>}</div>;
-  return <AccessPinGate onPinReady={setTransactionPin}><div className="min-h-screen" style={{backgroundColor:'var(--bg-app)',color:'var(--text-primary)'}}><Header/><div className="max-w-[1500px] mx-auto px-3 sm:px-5 lg:px-8 py-5"><div className="flex flex-col lg:flex-row gap-5"><aside className="lg:w-60 shrink-0"><nav aria-label="Main navigation" className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2">{navigation.map(item=>{const Icon=item.icon;const active=page===item.id;return <button key={item.id} onClick={()=>setPage(item.id)} className={'flex items-center gap-2 rounded-xl px-3 py-3 text-left text-xs sm:text-sm transition-colors '+(active?'bg-rose-600 text-white shadow-lg shadow-rose-950/30':'bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800 hover:text-white')}><Icon size={17}/><span>{item.label}</span></button>;})}</nav><div className="hidden lg:block mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3"><div className="flex items-center gap-2 text-xs font-semibold text-emerald-300"><LockKeyhole size={15}/> Security first</div><p className="text-[11px] text-zinc-500 mt-2 leading-relaxed">Payment risk is assessed before the payment flow can continue. Account connectivity and authorization remain with the relevant bank or payment provider.</p></div></aside><main className="min-w-0 flex-1">{page==='pay'?renderPayment():<ConsumerWorkspace page={page} onNavigate={setPage} onOpenPayment={()=>setPage('pay')}/>}</main></div></div></div></AccessPinGate>;
+  return <AccessPinGate onPinReady={handlePinReady}><div className="min-h-screen" style={{backgroundColor:'var(--bg-app)',color:'var(--text-primary)'}}><Header/><div className="max-w-[1500px] mx-auto px-3 sm:px-5 lg:px-8 py-5"><div className="flex flex-col lg:flex-row gap-5"><aside className="lg:w-60 shrink-0"><nav aria-label="Main navigation" className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2">{navigation.map(item=>{const Icon=item.icon;const active=page===item.id;return <button key={item.id} onClick={()=>setPage(item.id)} className={'flex items-center gap-2 rounded-xl px-3 py-3 text-left text-xs sm:text-sm transition-colors '+(active?'bg-rose-600 text-white shadow-lg shadow-rose-950/30':'bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800 hover:text-white')}><Icon size={17}/><span>{item.label}</span></button>;})}</nav><div className="hidden lg:block mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3"><div className="flex items-center gap-2 text-xs font-semibold text-emerald-300"><LockKeyhole size={15}/> Security first</div><p className="text-[11px] text-zinc-500 mt-2 leading-relaxed">Payment risk is assessed before the payment flow can continue. Account connectivity and authorization remain with the relevant bank or payment provider.</p></div></aside><main className="min-w-0 flex-1">{page==='pay'?renderPayment():<ConsumerWorkspace page={page} onNavigate={setPage} onOpenPayment={()=>setPage('pay')}/>}</main></div></div></div></AccessPinGate>;
 };
