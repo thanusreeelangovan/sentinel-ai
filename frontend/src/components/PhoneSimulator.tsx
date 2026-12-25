@@ -1046,22 +1046,13 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
           maxLength={4}
           value={pin}
           onChange={event => updatePin(event.target.value, purpose)}
-          onBlur={() => window.setTimeout(() => pinInputRef.current?.focus(), 0)}
-          aria-label="UPI PIN"
-          className="absolute w-px h-px opacity-0"
+          aria-label="Enter 4-digit demo UPI PIN"
+          placeholder="Enter 4-digit PIN"
+          className="mt-6 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-lg font-semibold tracking-[0.45em] text-white outline-none placeholder:text-xs placeholder:tracking-normal placeholder:text-zinc-600 focus:border-rose-500"
         />
-
-        <div className="flex justify-center gap-3 mt-6" onClick={() => pinInputRef.current?.focus()}>
-          {[0, 1, 2, 3].map(index => (
-            <div
-              key={index}
-              className={`w-3 h-3 rounded-full border ${
-                index < pin.length ? 'bg-rose-500 border-rose-500' : 'border-zinc-600'
-              }`}
-            />
-          ))}
+        <div className="flex justify-center gap-2 mt-3">
+          <span className="text-[9px] text-zinc-600">You can type the PIN or use the keypad below.</span>
         </div>
-        <p className="text-[9px] text-zinc-600 mt-3">Type the 4-digit PIN on your keyboard or use the keypad.</p>
 
         {pinError && <p className="text-xs text-red-400 mt-4">{pinError}</p>}
       </div>
