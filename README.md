@@ -71,6 +71,10 @@ A deterministic synthetic benchmark is available with `python -m scripts.evaluat
 
 > **Prototype notice:** SentinelAI currently uses simulated payments and browser-local demo activity. It is not connected to a real bank or UPI account and does not authorize, monitor or move real funds. Do not enter real UPI PINs, OTPs, card credentials or banking passwords.
 
+## Engineering and operational readiness
+
+See [docs/operational-readiness.md](docs/operational-readiness.md) for the staging, rollback, backup/restore, monitoring, security, accessibility and release-verification runbook. Repository CI includes backend tests, API smoke checks, ML evaluation and frontend builds. Dependency audits and scheduled uptime probes are being added on the `hardening/production-readiness` branch; their results must pass before promotion.
+
 ## Local development
 
 ### Backend
