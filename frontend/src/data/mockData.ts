@@ -128,6 +128,44 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
 
 export const INITIAL_RECENT_ACTIVITY: PaymentRecord[] = [
   {
+    id: 'hist-credit-1',
+    transactionId: 'TXN-UPI-CREDIT-781204-1108',
+    upiTransactionId: 'CREDIT-428173625901',
+    referenceNumber: '628391047215',
+    recipientName: 'Neha Sharma',
+    recipientId: 'neha.sharma@oksbi',
+    amount: 12500,
+    currency: 'INR',
+    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
+    status: 'Payment processed',
+    method: 'UPI_ID',
+    bankName: DEFAULT_ACCOUNT.bankName,
+    accountMask: DEFAULT_ACCOUNT.accountMask,
+    note: 'Shared rent received',
+    decision: 'APPROVE',
+    riskScore: 8.2,
+    direction: 'CREDIT',
+  },
+  {
+    id: 'hist-credit-2',
+    transactionId: 'TXN-UPI-CREDIT-650913-2204',
+    upiTransactionId: 'CREDIT-428163011248',
+    referenceNumber: '628381110938',
+    recipientName: 'Aarav Mehta',
+    recipientId: 'aarav.mehta@okaxis',
+    amount: 4000,
+    currency: 'INR',
+    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(),
+    status: 'Payment processed',
+    method: 'CONTACT',
+    bankName: DEFAULT_ACCOUNT.bankName,
+    accountMask: DEFAULT_ACCOUNT.accountMask,
+    note: 'Trip reimbursement received',
+    decision: 'APPROVE',
+    riskScore: 9.6,
+    direction: 'CREDIT',
+  },
+  {
     id: 'hist-1',
     transactionId: 'TXN-UPI-782341-1102',
     upiTransactionId: '428173625901',
@@ -144,6 +182,7 @@ export const INITIAL_RECENT_ACTIVITY: PaymentRecord[] = [
     note: 'Groceries',
     decision: 'APPROVE',
     riskScore: 18.4,
+    direction: 'DEBIT',
   },
   {
     id: 'hist-2',
@@ -162,6 +201,7 @@ export const INITIAL_RECENT_ACTIVITY: PaymentRecord[] = [
     note: 'Dinner split',
     decision: 'APPROVE',
     riskScore: 21.1,
+    direction: 'DEBIT',
   },
   {
     id: 'hist-3',
@@ -180,6 +220,7 @@ export const INITIAL_RECENT_ACTIVITY: PaymentRecord[] = [
     note: 'Trip booking',
     decision: 'VERIFY',
     riskScore: 52.6,
+    direction: 'DEBIT',
   },
 ];
 
