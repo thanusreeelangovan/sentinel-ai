@@ -4,7 +4,7 @@ import { Header } from './components/Header';
 import { PhoneSimulator } from './components/PhoneSimulator';
 import { RiskInspector } from './components/RiskInspector';
 import { ConsumerWorkspace, WorkspacePage } from './components/ConsumerWorkspace';
-import { DEFAULT_ACCOUNT, INITIAL_RECENT_ACTIVITY, INITIAL_TRANSACTION } from './data/mockData';
+import { INITIAL_TRANSACTION } from './data/mockData';
 import { checkBackendHealth, DEFAULT_BACKEND_URL, evaluateTransactionWithBackend } from './services/apiClient';
 import { RiskAssessment, SharedTransaction } from './types/sentinel';
 
