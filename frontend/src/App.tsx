@@ -18,7 +18,7 @@ const AccessPinGate: React.FC<React.PropsWithChildren<{ onPinReady: (pin: string
   const submitPin = (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!/^\\d{4}$/.test(pin)) {
+    if (!/^\d{4}$/.test(pin)) {
       setError('Create a 4-digit demo UPI PIN.');
       return;
     }
@@ -60,7 +60,7 @@ const AccessPinGate: React.FC<React.PropsWithChildren<{ onPinReady: (pin: string
           maxLength={4}
           pattern="[0-9]{4}"
           value={pin}
-          onChange={event => { setPin(event.target.value.replace(/\\D/g, '').slice(0, 4)); setError(''); }}
+          onChange={event => { setPin(event.target.value.replace(/\D/g, '').slice(0, 4)); setError(''); }}
           className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-xl tracking-[0.55em] text-white outline-none focus:border-rose-500"
           placeholder="••••"
         />
@@ -72,7 +72,7 @@ const AccessPinGate: React.FC<React.PropsWithChildren<{ onPinReady: (pin: string
           maxLength={4}
           pattern="[0-9]{4}"
           value={confirmation}
-          onChange={event => { setConfirmation(event.target.value.replace(/\\D/g, '').slice(0, 4)); setError(''); }}
+          onChange={event => { setConfirmation(event.target.value.replace(/\D/g, '').slice(0, 4)); setError(''); }}
           className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-xl tracking-[0.55em] text-white outline-none focus:border-rose-500"
           placeholder="••••"
         />
