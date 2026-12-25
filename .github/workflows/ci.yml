@@ -65,5 +65,20 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
       - run: pytest -q
+      - name: Smoke test FastAPI routes
+        shell: bash
+        run: |
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/sentinelai-api.log 2>&1 &
+          API_PID=$!
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:8000/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --silent --show-error --fail http://127.0.0.1:8000/health
+          curl --silent --show-error --fail http://127.0.0.1:8000/ | grep -q "SentinelAI API"
+          curl --silent --show-error --fail http://127.0.0.1:8000/docs >/dev/null
       - name: Run synthetic ML benchmark
         run: python -m scripts.evaluate_ml
