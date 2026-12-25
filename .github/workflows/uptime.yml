@@ -1,0 +1,38 @@
+name: SentinelAI uptime probes
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinelai-uptime
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Probe deployed services
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check frontend
+        run: |
+          curl --silent --show-error --fail --location --max-time 25 \
+            https://sentinel-ai-1-5u3s.onrender.com/ \
+            --output /tmp/sentinelai-frontend.html
+          grep -qi "SentinelAI" /tmp/sentinelai-frontend.html
+      - name: Check backend liveness
+        run: |
+          curl --silent --show-error --fail --max-time 20 \
+            https://sentinel-ai-wmfu.onrender.com/health
+      - name: Check backend readiness
+        run: |
+          curl --silent --show-error --fail --max-time 30 \
+            https://sentinel-ai-wmfu.onrender.com/ready
+      - name: Record deployed revision
+        run: |
+          curl --silent --show-error --fail --max-time 20 \
+            https://sentinel-ai-wmfu.onrender.com/version
