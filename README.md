@@ -45,6 +45,8 @@ The response contains a decision and provider action recommendation: `ALLOW_CRED
 
 For local testing, set `SENTINELAI_WEBHOOK_SECRET` in the backend environment and generate the signature with `app.core.webhook_security.build_webhook_signature(payload_bytes, secret, timestamp)`. Never expose this secret in the frontend or commit a real value to Git.
 
+A fictional signed event can be sent to a running local backend with `python -m scripts.send_demo_incoming_webhook` from the `backend` directory. Set `SENTINELAI_WEBHOOK_SECRET` in that backend shell first. The script prints the provider action response; it does not simulate a real bank settlement.
+
 ## Explainability boundary
 
 The backend exposes feature-ablation impact estimates for the Isolation Forest model. Each feature is compared with its training-set baseline to estimate how the model's anomaly score changes. These estimates are not SHAP values. The report also explains the weighted anomaly, velocity, recipient and behavioural components, plus each triggered rule. Do not describe the current ablation output as TreeSHAP or SHAP.
