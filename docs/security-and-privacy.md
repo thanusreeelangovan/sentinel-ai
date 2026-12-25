@@ -6,11 +6,11 @@ SentinelAI demonstrates pre-authorization risk evaluation. It is not connected t
 
 The frontend demo data and browser local storage are not a secure financial-data store. They exist only for a local demonstration. The repository still needs production authentication and authorization before it can handle real user financial data.
 
-## Prototype browser access PIN
+## Payment simulator PIN
 
-The frontend includes a local browser-profile lock. On first use, the visitor creates a 6-digit access PIN. The app prompts for it again after each full page load. The frontend stores a salted PBKDF2-derived verifier in local storage rather than the plaintext PIN.
+The browser-level PIN creation and page-unlock flow is not part of the intended user experience. Do not add a PIN setup gate or require a PIN merely to open/reload the dashboard.
 
-This is only a UI lock for the prototype. It is not a verified identity, does not create a unique server-side account, does not authorize API requests, and cannot protect data from someone with browser developer-tools access or control of the browser profile. It is not a substitute for OIDC/OAuth2 authentication, server-side sessions, or database ownership checks. Clearing local storage resets the lock.
+The payment simulator retains a manual, fictional UPI PIN entry step as part of the simulated payment authorization flow. This is demo-only and must never be used to collect, transmit, verify or store a real bank UPI PIN. Medium-risk transactions can require the simulator's separate step-up verification. A successful demo PIN must not override a HIGH-risk hard block.
 
 ## Security findings to address
 
