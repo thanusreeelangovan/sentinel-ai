@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -35,6 +36,11 @@ async def receive_incoming_transaction_event(
     itself reverse, hold, or reject a real UPI transfer.
     """
     raw_body = await request.body()
+    if not os.getenv("SENTINELAI_WEBHOOK_SECRET"):
+        raise HTTPException(
+            status_code=503,
+            detail="Incoming transaction webhook is not configured",
+        )
     if not verify_webhook_signature(raw_body, x_sentinel_signature, x_sentinel_timestamp):
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
 
