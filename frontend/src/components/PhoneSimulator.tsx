@@ -44,6 +44,7 @@ import {
 import { blockReceiver, fetchBlockedReceivers, reportReceiver, unblockReceiver as unblockReceiverApi } from '../services/apiClient';
 
 interface PhoneSimulatorProps {
+  transactionPin: string;
   transaction: SharedTransaction;
   setTransaction: React.Dispatch<React.SetStateAction<SharedTransaction>>;
   assessment: RiskAssessment | null;
@@ -73,13 +74,13 @@ type ScreenType =
   | 'account_recovery'
   | 'account_secured'
   | 'stepup_pin'
+  | 'payment_cancelled'
   | 'result'
   | 'activity'
   | 'activity_pin'
   | 'activity_detail'
   | 'overnight_alert';
 
-const ACCOUNT_PIN = '4092';
 const DEMO_MFA_CODE = '731904';
 const HISTORY_STORAGE_KEY = 'sentinel_recent_activity';
 const BLOCKED_STORAGE_KEY = 'sentinel_blocked_receivers';
@@ -213,6 +214,7 @@ const buildReceiptBlob = async (record: PaymentRecord): Promise<Blob> => {
 };
 
 export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
+  transactionPin,
   transaction,
   setTransaction,
   assessment,
@@ -577,9 +579,20 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     purpose: 'balance' | 'payment' | 'stepup' | 'activity',
   ) => {
     window.setTimeout(() => {
-      if (enteredPin !== ACCOUNT_PIN) {
-        setPinError('Incorrect UPI PIN. Please try again.');
+      if (enteredPin !== transactionPin) {
         setPin('');
+        if (purpose === 'stepup') {
+          setPinError('The second PIN entry did not match the PIN you created. This payment has been cancelled.');
+          setScreen('payment_cancelled');
+          onReset();
+          onLogEvent?.('MEDIUM_RISK_STEPUP_PIN_MISMATCH', {
+            transaction_id: transaction.transaction_id,
+            amount: transaction.amount,
+            outcome: 'PAYMENT_CANCELLED',
+          });
+          return;
+        }
+        setPinError('Incorrect demo UPI PIN. Please try again.');
         window.setTimeout(() => pinInputRef.current?.focus(), 0);
         return;
       }
@@ -1849,6 +1862,34 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
               )}
               <button onClick={cancelRiskPayment} className="w-full py-3 rounded-2xl bg-white text-black text-xs font-bold">Return to payments</button>
             </div>
+          </div>
+        )}
+
+        {screen === 'payment_cancelled' && (
+          <div className="flex-1 p-5 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 rounded-full bg-red-950 border border-red-800 flex items-center justify-center">
+              <Ban className="w-8 h-8 text-red-400" />
+            </div>
+            <p className="text-[9px] uppercase tracking-[0.2em] text-red-400 mt-5">Verification failed</p>
+            <h3 className="text-xl font-black text-white mt-2">Payment cancelled</h3>
+            <p className="text-3xl font-black text-white mt-5">₹{formatAmount(transaction.amount)}</p>
+            <p className="text-xs text-zinc-400 mt-3 leading-relaxed">
+              The second PIN entry did not match the demo PIN created at the start of this session. The payment was cancelled and no funds were deducted.
+            </p>
+            <div className="w-full mt-5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 text-left">
+              <p className="text-[10px] font-bold text-zinc-200">What happened?</p>
+              <p className="text-[10px] text-zinc-500 mt-1">Medium-risk payments require an additional PIN check. A mismatch cancels the payment rather than allowing it to proceed.</p>
+            </div>
+            <button
+              onClick={() => {
+                setPinError(null);
+                setLastReceipt(null);
+                setScreen('home');
+              }}
+              className="w-full mt-auto py-3 rounded-2xl bg-white text-black text-xs font-bold"
+            >
+              Return to payments
+            </button>
           </div>
         )}
 
