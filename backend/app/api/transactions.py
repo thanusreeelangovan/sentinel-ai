@@ -26,6 +26,7 @@ router = APIRouter()
 async def receive_incoming_transaction_event(
     request: Request,
     x_sentinel_signature: str | None = Header(default=None),
+    x_sentinel_timestamp: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> IncomingTransactionDecision:
     """
@@ -34,7 +35,7 @@ async def receive_incoming_transaction_event(
     itself reverse, hold, or reject a real UPI transfer.
     """
     raw_body = await request.body()
-    if not verify_webhook_signature(raw_body, x_sentinel_signature):
+    if not verify_webhook_signature(raw_body, x_sentinel_signature, x_sentinel_timestamp):
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
 
     try:
