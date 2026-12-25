@@ -32,6 +32,19 @@ The browser simulator starts with a fictional available balance of ₹2,00,000. 
 
 The overnight scenario represents an externally initiated ₹25,000 debit appearing in account activity at 3:08 AM. It creates a security alert, lowers the simulated balance, and adds a flagged record to Activity. This is a post-transaction monitoring example: it demonstrates detection and customer notification, not pre-authorization blocking or recovery of already-debited funds. If the user enables browser notifications, the scenario can also trigger a desktop notification while the browser is running. It is not a live bank feed or background push-notification service.
 
+## Server-side incoming transaction monitoring
+
+The backend exposes `POST /webhooks/transactions/incoming` as a server-to-server event-ingestion boundary. A participating bank or payment provider can send an incoming transaction event before credit posting. The endpoint verifies an HMAC-SHA256 signature over the timestamp and exact raw request body, rejects timestamps older than five minutes, validates the event schema, evaluates risk using the backend rules and Isolation Forest service, and persists the transaction, risk assessment, triggered rules and audit event. Repeated transaction IDs return the previously stored decision rather than creating a second evaluation.
+
+The webhook requires `SENTINELAI_WEBHOOK_SECRET` to be configured on the backend. Providers must send:
+
+- `X-Sentinel-Timestamp`: Unix timestamp in seconds.
+- `X-Sentinel-Signature`: `sha256=<hex digest>`, where the HMAC-SHA256 message is the UTF-8 timestamp, a period byte, and the exact raw HTTP request body.
+
+The response contains a decision and provider action recommendation: `ALLOW_CREDIT`, `HOLD_FOR_REVIEW`, or `REJECT_OR_HOLD_BEFORE_CREDIT`. **The endpoint does not itself control settlement or freeze money.** A real provider must enforce the returned decision before credit posting. No bank/UPI provider is currently connected, so this is an integration-ready prototype boundary, not live transaction monitoring. The endpoint fails closed with HTTP 401 when the signature is missing or invalid and HTTP 503 when the webhook secret is not configured.
+
+For local testing, set `SENTINELAI_WEBHOOK_SECRET` in the backend environment and generate the signature with `app.core.webhook_security.build_webhook_signature(payload_bytes, secret, timestamp)`. Never expose this secret in the frontend or commit a real value to Git.
+
 ## Explainability boundary
 
 The backend exposes feature-ablation impact estimates for the Isolation Forest model. Each feature is compared with its training-set baseline to estimate how the model's anomaly score changes. These estimates are not SHAP values. The report also explains the weighted anomaly, velocity, recipient and behavioural components, plus each triggered rule. Do not describe the current ablation output as TreeSHAP or SHAP.
