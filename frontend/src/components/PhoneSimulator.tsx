@@ -608,13 +608,9 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
         setScreen('balance');
       } else if (purpose === 'activity') {
         setScreen('activity_detail');
-      } else if (purpose === 'payment') {
-        setScreen('pipeline');
-        onExecuteTransaction({
-          ...transaction,
-          timestamp: takeoverDemo ? transaction.timestamp : new Date().toISOString(),
-        });
-      } else {
+      } else if (purpose === 'payment' || purpose === 'stepup') {
+        // Risk assessment already completed before PIN authorization.
+        // A valid PIN authorizes the payment; it never triggers or changes the risk decision.
         completePayment();
       }
     }, 120);
@@ -734,7 +730,10 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     if (assessment.decision === 'BLOCK') recordBlockedTransaction();
 
     if (assessment.risk_level === 'LOW') {
-      completePayment();
+      // Low-risk transactions still require normal UPI PIN authorization.
+      setPin('');
+      setPinError(null);
+      setScreen('payment_pin');
     } else if (
       assessment.policy_applied === 'POLICY_ACCOUNT_TAKEOVER_HARD_BLOCK' ||
       assessment.reason_codes.includes('ACCOUNT_TAKEOVER_SUSPECTED')
@@ -1559,11 +1558,14 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
               onClick={() => {
                 setPin('');
                 setPinError(null);
-                setScreen('payment_pin');
+                onExecuteTransaction({
+                  ...transaction,
+                  timestamp: takeoverDemo ? transaction.timestamp : new Date().toISOString(),
+                });
               }}
               className="w-full mt-auto py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold"
             >
-              Pay ₹{formatAmount(transaction.amount)}
+              Check risk & continue
             </button>
           </div>
         )}
@@ -1577,12 +1579,12 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
         {screen === 'pipeline' && (
           <div className="flex-1 p-5 flex flex-col items-center justify-center text-center">
             <Loader2 className="w-9 h-9 text-rose-400 animate-spin" />
-            <h3 className="text-base font-bold text-white mt-5">Processing payment</h3>
+            <h3 className="text-base font-bold text-white mt-5">Assessing transaction risk</h3>
             <p className="text-xs text-zinc-500 mt-2">
-              SentinelAI is evaluating the transaction before final processing.
+              SentinelAI evaluates the recipient, amount, timing and behavioural signals before requesting your UPI PIN.
             </p>
             <div className="mt-6 w-full max-w-[250px] space-y-2">
-              {['Transaction context', 'Risk signals', 'Decision policy', 'Authorization'].map((label, index) => (
+              {['Transaction context', 'Risk signals', 'Risk decision', 'User authorization'].map((label, index) => (
                 <div key={label} className="flex items-center gap-2 text-[10px]">
                   <span className={`w-2 h-2 rounded-full ${pipelineStep > index ? 'bg-emerald-400' : 'bg-zinc-700'}`} />
                   <span className="text-zinc-500">{label}</span>
