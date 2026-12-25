@@ -155,6 +155,11 @@ export interface PaymentRecord {
   riskExplanation?: string;
   riskPolicy?: string;
   riskContributions?: Array<{ feature: string; contribution: number }>;
+  riskBreakdown?: { anomaly: number; velocity: number; receiver: number; behavioral: number };
+  riskModel?: string;
+  riskLatencyMs?: number;
+  riskEvaluatedAt?: string;
+  actionTaken?: string;
   direction?: 'DEBIT' | 'CREDIT';
 }
 
