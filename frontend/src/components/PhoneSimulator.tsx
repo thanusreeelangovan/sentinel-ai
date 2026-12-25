@@ -582,7 +582,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       if (enteredPin !== transactionPin) {
         setPin('');
         if (purpose === 'payment' || purpose === 'stepup') {
-          setPinError('The PIN does not match the one created for this demo session. This payment has failed.');
+          setPinError('Incorrect demo UPI PIN. Enter 4092 to authorize this payment.');
           setScreen('payment_cancelled');
           onReset();
           onLogEvent?.(
@@ -1892,11 +1892,11 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
             <h3 className="text-xl font-black text-white mt-2">Payment cancelled</h3>
             <p className="text-3xl font-black text-white mt-5">₹{formatAmount(transaction.amount)}</p>
             <p className="text-xs text-zinc-400 mt-3 leading-relaxed">
-              The PIN entered did not match the demo PIN created at the start of this session. SentinelAI cancelled the payment and no funds were deducted.
+              The PIN entered did not match the demo UPI PIN. SentinelAI cancelled the payment and no funds were deducted.
             </p>
             <div className="w-full mt-5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 text-left">
               <p className="text-[10px] font-bold text-zinc-200">What happened?</p>
-              <p className="text-[10px] text-zinc-500 mt-1">Every payment must use the PIN you created when this demo session began. Medium-risk payments ask you to verify it again. A mismatch fails the payment, and the simulated balance remains unchanged.</p>
+              <p className="text-[10px] text-zinc-500 mt-1">Use the demo PIN 4092 to authorize each payment. Medium-risk payments ask you to enter the same PIN again for step-up verification. A mismatch cancels the payment, and the simulated balance remains unchanged.</p>
             </div>
             <button
               onClick={() => {
