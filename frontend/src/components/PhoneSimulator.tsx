@@ -1584,7 +1584,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
               SentinelAI evaluates the recipient, amount, timing and behavioural signals before requesting your UPI PIN.
             </p>
             <div className="mt-6 w-full max-w-[250px] space-y-2">
-              {['Transaction context', 'Risk signals', 'Risk decision', 'User authorization'].map((label, index) => (
+              {['Transaction context', 'Risk signals', 'Risk decision'].map((label, index) => (
                 <div key={label} className="flex items-center gap-2 text-[10px]">
                   <span className={`w-2 h-2 rounded-full ${pipelineStep > index ? 'bg-emerald-400' : 'bg-zinc-700'}`} />
                   <span className="text-zinc-500">{label}</span>
