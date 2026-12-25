@@ -1,5 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.core.webhook_security import verify_webhook_signature
+from app.models.risk_assessment import RiskAssessment
+from app.schemas.webhook import IncomingTransactionDecision
 
 from app.db.session import get_db
 from app.explanation_reason.schemas import DetailedExplanation
@@ -12,6 +17,65 @@ from app.services.queries import get_risk_details, get_transaction, list_transac
 from app.services.report import report_transaction
 
 router = APIRouter()
+
+
+@router.post(
+    "/webhooks/transactions/incoming",
+    response_model=IncomingTransactionDecision,
+)
+async def receive_incoming_transaction_event(
+    request: Request,
+    x_sentinel_signature: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> IncomingTransactionDecision:
+    """
+    Receive a signed pre-settlement event from an authorised payment provider.
+    The response is a risk decision for the provider to enforce; this API cannot
+    itself reverse, hold, or reject a real UPI transfer.
+    """
+    raw_body = await request.body()
+    if not verify_webhook_signature(raw_body, x_sentinel_signature):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
+
+    try:
+        transaction = Transaction.model_validate_json(raw_body)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Invalid transaction event payload") from exc
+
+    existing = db.scalar(
+        select(RiskAssessment).where(
+            RiskAssessment.transaction_id == transaction.transaction_id
+        )
+    )
+    if existing is not None:
+        return IncomingTransactionDecision(
+            transaction_id=transaction.transaction_id,
+            decision=existing.decision,
+            risk_score=float(existing.composite_score),
+            model_version=existing.model_version,
+            action=_provider_action(existing.decision),
+            duplicate=True,
+            provider_enforcement_required=True,
+        )
+
+    evaluation = evaluate_transaction(transaction, db)
+    return IncomingTransactionDecision(
+        transaction_id=evaluation.transaction_id,
+        decision=evaluation.decision,
+        risk_score=evaluation.composite_score,
+        model_version=evaluation.model_version,
+        action=_provider_action(evaluation.decision),
+        duplicate=False,
+        provider_enforcement_required=True,
+    )
+
+
+def _provider_action(decision: str) -> str:
+    if decision == "BLOCK":
+        return "REJECT_OR_HOLD_BEFORE_CREDIT"
+    if decision == "VERIFY":
+        return "HOLD_FOR_REVIEW"
+    return "ALLOW_CREDIT"
 
 
 @router.post("/evaluate", response_model=EvaluateResponse)
