@@ -25,6 +25,10 @@ def main() -> None:
         raise SystemExit("Set SENTINELAI_WEBHOOK_SECRET in the backend environment first.")
 
     timestamp = str(int(time.time()))
+    india_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    event_time = india_now.replace(hour=3, minute=8, second=0, microsecond=0)
+    if event_time > india_now:
+        event_time -= timedelta(days=1)
     event = {
         "transaction_id": "DEMO-INCOMING-" + str(uuid.uuid4()),
         "user_id": "USR_DEMO_WEBHOOK",
@@ -33,7 +37,7 @@ def main() -> None:
         "receiver_id": "unknown.sender@unverified",
         "receiver_name": "Unverified incoming sender",
         "receiver_type": "unverified_p2p",
-        "timestamp": (datetime.now(ZoneInfo("Asia/Kolkata")).replace(hour=3, minute=8, second=0, microsecond=0) - (timedelta(days=1) if datetime.now(ZoneInfo("Asia/Kolkata")).hour < 3 else timedelta())).isoformat(),
+        "timestamp": event_time.isoformat(),
         "device_id": "DEV_NEW_UNRECOGNIZED_ANDROID",
         "device_type": "new_device",
         "device_name": "Unrecognised device context",
