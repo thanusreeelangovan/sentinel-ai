@@ -81,7 +81,7 @@ const AccessPinGate: React.FC<React.PropsWithChildren<{ onPinReady: (pin: string
           {busy ? 'Setting up…' : 'Set demo PIN & continue'}
         </button>
         <p className="mt-5 text-center text-[10px] leading-relaxed text-zinc-500">
-          Demo only. This PIN exists only in memory for this page session and is cleared on refresh. Never enter your real bank or UPI PIN.
+          Demo only. This PIN is kept in memory for this page session and is cleared when you refresh. Use a temporary 4-digit demo PIN, not your real bank or UPI PIN. This prototype currently accepts any 4 digits; a real financial product must reject common, sequential and date-based PINs without relying on this demo setup.
         </p>
       </form>
     </div>
