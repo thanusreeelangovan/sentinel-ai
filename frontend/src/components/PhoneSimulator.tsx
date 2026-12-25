@@ -611,7 +611,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       } else if (purpose === 'payment' || purpose === 'stepup') {
         // Risk assessment already completed before PIN authorization.
         // A valid PIN authorizes the payment; it never triggers or changes the risk decision.
-        completePayment();
+        completePayment(enteredPin);
       }
     }, 120);
   };
@@ -638,7 +638,20 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     window.setTimeout(() => pinInputRef.current?.focus(), 0);
   };
 
-  const completePayment = () => {
+  const completePayment = (authorizedPin: string) => {
+    // Defense in depth: never process a payment unless this payment flow
+    // supplied the exact 4-digit PIN again after risk assessment.
+    if (
+      authorizedPin.length !== 4 ||
+      authorizedPin !== transactionPin ||
+      (screen !== 'payment_pin' && screen !== 'stepup_pin')
+    ) {
+      setPin('');
+      setPinError('Enter your demo UPI PIN to authorize this payment.');
+      setScreen('payment_pin');
+      return;
+    }
+
     const amount = transaction.amount;
     if (amount > accountBalance) {
       setPinError(`Insufficient balance. Available: ₹${formatAmount(accountBalance)}.`);
