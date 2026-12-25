@@ -129,11 +129,13 @@ A clean split deployment is recommended:
 
 The live service URLs are listed in the [Live deployment](#live-deployment) section above. Confirm active service configuration and database attachment in the hosting dashboards before changing or deleting any service. If a credential was ever committed to Git, rotate it at the provider even after removing it from the current files.
 
-## Browser access PIN
+## Demo UPI PIN
 
-On first visit, the frontend asks the user to create a 6-digit browser access PIN. Subsequent page loads in that browser profile require the PIN to unlock the UI. The PIN is salted and derived with PBKDF2 before the verifier is stored in browser local storage; the plaintext PIN is not stored.
+At the start of each page load, a reviewer creates and confirms a 4-digit demo PIN. The PIN remains in application memory for that page session and is cleared on refresh, so each fresh visit can represent a new demo user.
 
-This is a prototype convenience lock, not user authentication. It is local to one browser profile and does not create separate server-side user accounts, protect backend APIs, or synchronize across devices. Clearing browser storage resets it. Do not use it to protect real financial data. Production access control requires a verified identity provider and server-side session authorization.
+The same demo PIN is used to authorize simulated payments and to complete medium-risk step-up verification. A mismatch during the second verification cancels the payment and does not deduct the simulated balance. The PIN is not persisted, sent to the backend, or used as a real bank credential.
+
+This is a presentation simulation, not authentication. It does not create server-side user accounts, protect backend APIs, or provide bank-grade authorization. Never enter a real UPI PIN, OTP, card credential or banking password.
 
 ## Current integration boundaries
 
