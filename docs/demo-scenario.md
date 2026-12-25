@@ -6,6 +6,10 @@ Demonstrate that SentinelAI evaluates a digital payment before final authorizati
 
 ## Recommended Demo Order
 
+### 0. New reviewer PIN setup
+
+On each fresh page load, create a 4-digit demo PIN and confirm it. The same session PIN authorizes simulated payments and is used for the medium-risk step-up challenge. The PIN is held in memory only and is cleared by a page refresh. Never use a real bank or UPI PIN.
+
 ### 1. Health and deployment
 
 Start the Dockerized stack and show that the frontend, FastAPI backend and PostgreSQL services are running. The backend health endpoint is:
@@ -46,9 +50,9 @@ Decision: VERIFY
 Action: step-up verification required
 ```
 
-Demo the frontend verification flow by asking the user to re-enter the UPI PIN before payment continuation.
+Authorize the simulated payment with the session demo PIN. After the MEDIUM decision, re-enter the same PIN for step-up verification. A mismatch cancels the payment and leaves the simulated balance unchanged; a match allows the payment to proceed.
 
-Narration: SentinelAI detected elevated risk but not enough evidence for a hard block, so it introduces an additional verification step before money movement.
+Narration: SentinelAI detected elevated risk but not enough evidence for a hard block, so it introduces an additional verification step. The second entry must match the PIN the reviewer created at the start of the session.
 
 ### 4. High-risk transaction
 
@@ -62,7 +66,7 @@ Decision: BLOCK
 Action: intercept the transaction
 ```
 
-Show the high-risk warning and the prototype's re-verification flow. Be precise when presenting this: the backend decision returned for this state is `BLOCK`. Any later continuation after explicit verification is a frontend / prototype flow and does not change the original risk classification.
+Show the high-risk warning, triggered signals, risk report and report/block-recipient actions. No PIN entry can override a HIGH-risk block, and no simulated funds are deducted.
 
 Narration: Instead of discovering suspicious activity after the transfer, SentinelAI intercepts the payment at the pre-authorization stage and surfaces the reasons that caused the high-risk decision.
 
