@@ -8,6 +8,8 @@ import json
 import os
 import time
 import uuid
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -31,7 +33,7 @@ def main() -> None:
         "receiver_id": "unknown.sender@unverified",
         "receiver_name": "Unverified incoming sender",
         "receiver_type": "unverified_p2p",
-        "timestamp": time.strftime("%Y-%m-%dT03:08:00+05:30", time.gmtime()),
+        "timestamp": (datetime.now(ZoneInfo("Asia/Kolkata")).replace(hour=3, minute=8, second=0, microsecond=0) - (timedelta(days=1) if datetime.now(ZoneInfo("Asia/Kolkata")).hour < 3 else timedelta())).isoformat(),
         "device_id": "DEV_NEW_UNRECOGNIZED_ANDROID",
         "device_type": "new_device",
         "device_name": "Unrecognised device context",
