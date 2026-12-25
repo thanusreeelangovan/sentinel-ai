@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_ACCOUNT, INITIAL_RECENT_ACTIVITY } from '../data/mockData';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock3, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
-import { PaymentRecord } from '../types/sentinel';
+import { PaymentRecord, SharedTransaction } from '../types/sentinel';
+import { DEFAULT_BACKEND_URL, evaluateTransactionWithBackend } from '../services/apiClient';
 
 export type WorkspacePage = 'home' | 'activity' | 'insights' | 'safety' | 'pay' | 'settings';
 interface Props { page: WorkspacePage; onNavigate: (page: WorkspacePage) => void; onOpenPayment: () => void; }
@@ -40,7 +41,7 @@ const riskSignalLabel = (code: string) => ({
   EMULATOR_DEVICE_DETECTED: 'Untrusted device environment',
 }[code] || code.replace(/_/g, ' ').toLowerCase());
 const Card: React.FC<React.PropsWithChildren<{className?: string}>> = ({ children, className = '' }) => <section className={'rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 ' + className}>{children}</section>;
-const ActivityList: React.FC<{records: PaymentRecord[]}> = ({ records }) => <div className="divide-y divide-zinc-800">{records.map(record => <div key={record.id} className="py-3"><div className="flex items-center gap-3"><div className={'h-10 w-10 rounded-xl flex items-center justify-center ' + ((record.status === 'Blocked' || record.status === 'Flagged for review') ? 'bg-red-950/60 text-red-300' : 'bg-zinc-800 text-zinc-300')}>{(record.status === 'Blocked' || record.status === 'Flagged for review') ? <AlertTriangle size={18}/> : record.direction === 'CREDIT' ? <ArrowDownLeft size={18}/> : <ArrowUpRight size={18}/>}</div><div className="min-w-0 flex-1"><p className="font-semibold text-sm text-zinc-100 truncate">{record.recipientName}</p><p className="text-xs text-zinc-500">{record.status === 'Flagged for review' ? 'External debit alert' : record.direction === 'DEBIT' ? 'UPI debit' : record.direction === 'CREDIT' ? 'Incoming credit' : categoryFor(record)} · {new Date(record.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div><div className="text-right"><p className="font-semibold text-sm text-zinc-100">{money(record.amount)}</p><p className={'text-[11px] ' + ((record.status === 'Blocked' || record.status === 'Flagged for review') ? 'text-red-300' : 'text-emerald-400')}>{record.status}</p></div></div>{record.decision && <div className="ml-[52px] mt-2 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Risk assessment report</p><span className={'text-[10px] font-bold ' + ((record.decision === 'BLOCK' || record.decision === 'ALERT') ? 'text-red-300' : record.decision === 'VERIFY' ? 'text-amber-300' : 'text-emerald-300')}>{record.decision} · {record.riskScore?.toFixed(1) ?? 'N/A'}/100</span></div>{record.riskExplanation && <p className="mt-2 text-[10px] leading-relaxed text-zinc-300">{record.riskExplanation}</p>}{record.riskPolicy && <p className="mt-2 text-[9px] text-zinc-500">Policy applied: {record.riskPolicy}</p>}{record.riskReasons && record.riskReasons.length > 0 && <div className="mt-3 space-y-1.5">{record.riskReasons.map(reason => <div key={reason} className="flex items-start gap-2 text-[10px] text-zinc-400"><ShieldCheck size={12} className="mt-0.5 shrink-0 text-rose-300"/><span>{riskSignalLabel(reason)}</span></div>)}</div>}{record.riskContributions && record.riskContributions.length > 0 && <div className="mt-3 border-t border-zinc-800 pt-3"><p className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Model feature impact estimates</p><p className="mt-1 text-[9px] leading-relaxed text-zinc-600">Feature ablation estimates, not SHAP values. They show how the anomaly score changed when one feature was replaced with its training baseline.</p><div className="mt-2 space-y-1.5">{record.riskContributions.slice(0,4).map(item => <div key={item.feature} className="flex justify-between gap-3 text-[9px]"><span className="text-zinc-500">{item.feature.replace(/_/g,' ')}</span><span className={item.contribution >= 0 ? 'text-red-300' : 'text-emerald-300'}>{item.contribution >= 0 ? '+' : ''}{item.contribution.toFixed(4)}</span></div>)}</div></div>}{record.status === 'Blocked' && <p className="mt-2 text-[10px] leading-relaxed text-red-200">Payment stopped before processing. No funds were deducted in this simulation.</p>}{record.status === 'Flagged for review' && <p className="mt-2 text-[10px] leading-relaxed text-red-200">This simulated external debit was already posted before the alert was raised. Contact the bank immediately to dispute an unrecognized debit.</p>}</div>}</div>)}</div>;
+const ActivityList: React.FC<{records: PaymentRecord[]}> = ({ records }) => <div className="divide-y divide-zinc-800">{records.map(record => <div key={record.id} className="py-3"><div className="flex items-center gap-3"><div className={'h-10 w-10 rounded-xl flex items-center justify-center ' + ((record.status === 'Blocked' || record.status === 'Flagged for review') ? 'bg-red-950/60 text-red-300' : 'bg-zinc-800 text-zinc-300')}>{(record.status === 'Blocked' || record.status === 'Flagged for review') ? <AlertTriangle size={18}/> : record.direction === 'CREDIT' ? <ArrowDownLeft size={18}/> : <ArrowUpRight size={18}/>}</div><div className="min-w-0 flex-1"><p className="font-semibold text-sm text-zinc-100 truncate">{record.recipientName}</p><p className="text-xs text-zinc-500">{record.status === 'Flagged for review' ? 'External debit alert' : record.direction === 'DEBIT' ? 'UPI debit' : record.direction === 'CREDIT' ? 'Incoming credit' : categoryFor(record)} · {new Date(record.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div><div className="text-right"><p className="font-semibold text-sm text-zinc-100">{money(record.amount)}</p><p className={'text-[11px] ' + ((record.status === 'Blocked' || record.status === 'Flagged for review') ? 'text-red-300' : 'text-emerald-400')}>{record.status}</p></div></div>{record.decision && <div className="ml-[52px] mt-2 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Risk assessment report</p><span className={'text-[10px] font-bold ' + ((record.decision === 'BLOCK' || record.decision === 'ALERT') ? 'text-red-300' : record.decision === 'VERIFY' ? 'text-amber-300' : 'text-emerald-300')}>{record.decision} · {record.riskScore?.toFixed(1) ?? 'N/A'}/100</span></div>{record.riskExplanation && <p className="mt-2 text-[10px] leading-relaxed text-zinc-300">{record.riskExplanation}</p>}{record.riskPolicy && <p className="mt-2 text-[9px] text-zinc-500">Policy applied: {record.riskPolicy}</p>}{record.actionTaken && <p className="mt-2 text-[10px] font-semibold text-red-200">Agent action: {record.actionTaken}</p>}{record.riskBreakdown && <div className="mt-3 grid grid-cols-2 gap-2">{([['Anomaly',record.riskBreakdown.anomaly],['Velocity',record.riskBreakdown.velocity],['Recipient',record.riskBreakdown.receiver],['Behaviour',record.riskBreakdown.behavioral]] as Array<[string,number]>).map(([label,value])=><div key={label} className="rounded-lg bg-zinc-900 px-2.5 py-2"><p className="text-[9px] text-zinc-500">{label}</p><p className="text-xs font-semibold text-zinc-200">{value.toFixed(1)}/100</p></div>)}</div>}{(record.riskModel || record.riskLatencyMs !== undefined || record.riskEvaluatedAt) && <p className="mt-2 text-[9px] text-zinc-500">Model: {record.riskModel || 'Not reported'} · Evaluation: {record.riskLatencyMs ?? 'N/A'} ms{record.riskEvaluatedAt ? ' · ' + new Date(record.riskEvaluatedAt).toLocaleString('en-IN') : ''}</p>}{record.riskReasons && record.riskReasons.length > 0 && <div className="mt-3 space-y-1.5">{record.riskReasons.map(reason => <div key={reason} className="flex items-start gap-2 text-[10px] text-zinc-400"><ShieldCheck size={12} className="mt-0.5 shrink-0 text-rose-300"/><span>{riskSignalLabel(reason)}</span></div>)}</div>}{record.riskContributions && record.riskContributions.length > 0 && <div className="mt-3 border-t border-zinc-800 pt-3"><p className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Model feature impact estimates</p><p className="mt-1 text-[9px] leading-relaxed text-zinc-600">Feature ablation estimates, not SHAP values. They show how the anomaly score changed when one feature was replaced with its training baseline.</p><div className="mt-2 space-y-1.5">{record.riskContributions.slice(0,4).map(item => <div key={item.feature} className="flex justify-between gap-3 text-[9px]"><span className="text-zinc-500">{item.feature.replace(/_/g,' ')}</span><span className={item.contribution >= 0 ? 'text-red-300' : 'text-emerald-300'}>{item.contribution >= 0 ? '+' : ''}{item.contribution.toFixed(4)}</span></div>)}</div></div>}{record.status === 'Blocked' && <p className="mt-2 text-[10px] leading-relaxed text-red-200">{record.direction === 'CREDIT' ? 'Incoming credit blocked before it was added to the simulated balance. No funds were credited.' : 'Payment stopped before processing. No funds were deducted in this simulation.'}</p>}{record.status === 'Flagged for review' && <p className="mt-2 text-[10px] leading-relaxed text-red-200">This simulated external debit was already posted before the alert was raised. Contact the bank immediately to dispute an unrecognized debit.</p>}</div>}</div>)}</div>;
 const Overview: React.FC<Props> = ({ onNavigate, onOpenPayment }) => {
   const [records, setRecords] = useState<PaymentRecord[]>(loadActivityRecords);
   const [balance, setBalance] = useState<number>(loadAccountBalance);
@@ -87,6 +88,8 @@ const SafetyPage: React.FC = () => {
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
   );
   const [notificationMessage,setNotificationMessage] = useState('');
+  const [isEvaluatingIncoming,setIsEvaluatingIncoming] = useState(false);
+  const [incomingResult,setIncomingResult] = useState('');
   useEffect(() => {
     const refresh = () => setRecords(loadActivityRecords());
     window.addEventListener('storage',refresh);
@@ -102,14 +105,113 @@ const SafetyPage: React.FC = () => {
     const permission = await Notification.requestPermission();
     setNotificationPermission(permission);
     setNotificationMessage(permission === 'granted'
-      ? 'Desktop alerts enabled. SentinelAI can show a browser notification while this browser is running.'
-      : 'Permission was not granted. You can still review alerts in the Home page and Activity.');
-    if (permission === 'granted') {
-      new Notification('SentinelAI alerts enabled', { body: 'Security notifications are enabled for this browser.' });
+      ? 'Desktop alerts enabled. Notifications can appear while this browser is running.'
+      : 'Permission was not granted. Review security events in Home, Activity or Safety centre.');
+    if (permission === 'granted') new Notification('SentinelAI alerts enabled', { body: 'Security notifications are enabled for this browser.' });
+  };
+  const simulateUnattendedIncoming = async () => {
+    if (isEvaluatingIncoming) return;
+    setIsEvaluatingIncoming(true);
+    setIncomingResult('');
+    const occurredAt = new Date();
+    occurredAt.setHours(3, 8, 0, 0);
+    if (occurredAt.getTime() > Date.now()) occurredAt.setDate(occurredAt.getDate() - 1);
+    const tx: SharedTransaction = {
+      transaction_id: 'TXN-INCOMING-' + crypto.randomUUID(),
+      user_id: 'USR_DEMO_UNATTENDED',
+      amount: 25000,
+      currency: 'INR',
+      receiver_id: 'unknown.sender@unverified',
+      receiver_name: 'Unverified incoming sender',
+      receiver_type: 'unverified_p2p',
+      timestamp: occurredAt.toISOString(),
+      device_id: 'DEV_NEW_UNRECOGNIZED_ANDROID',
+      device_type: 'new_device',
+      device_name: 'Unrecognised device context',
+      location: { latitude: 19.0760, longitude: 72.8777, city: 'Mumbai', country: 'IND' },
+      ip_address: '0.0.0.0',
+      user_context: {
+        account_age_days: 580,
+        previous_transaction_count: 312,
+        usual_transaction_range: { min: 150, max: 5000 },
+      },
+      note: 'Unattended incoming credit from an unverified sender',
+    };
+    try {
+      const result = await evaluateTransactionWithBackend(tx, DEFAULT_BACKEND_URL);
+      const assessment = result.assessment;
+      const held = assessment.decision !== 'APPROVE';
+      const status = assessment.decision === 'BLOCK' ? 'Blocked' : assessment.decision === 'VERIFY' ? 'Flagged for review' : 'Payment processed';
+      const record: PaymentRecord = {
+        id: crypto.randomUUID(),
+        transactionId: tx.transaction_id,
+        upiTransactionId: 'INCOMING-' + Math.random().toString(10).slice(2, 14),
+        referenceNumber: 'IN-' + Math.random().toString(10).slice(2, 10),
+        recipientName: 'Unverified incoming sender',
+        recipientId: tx.receiver_id,
+        amount: tx.amount,
+        currency: tx.currency,
+        timestamp: tx.timestamp,
+        status,
+        method: 'DEMO',
+        bankName: DEFAULT_ACCOUNT.bankName,
+        accountMask: DEFAULT_ACCOUNT.accountMask,
+        note: tx.note,
+        decision: assessment.decision,
+        riskScore: assessment.composite_score,
+        riskReasons: assessment.reason_codes,
+        riskExplanation: assessment.explanation,
+        riskPolicy: assessment.policy_applied,
+        riskContributions: assessment.feature_contributions,
+        riskBreakdown: assessment.risk_breakdown,
+        riskModel: assessment.model_version,
+        riskLatencyMs: assessment.latency_ms,
+        riskEvaluatedAt: assessment.evaluated_at,
+        actionTaken: assessment.decision === 'BLOCK'
+          ? 'BLOCKED incoming credit. It was not added to the account balance.'
+          : assessment.decision === 'VERIFY'
+            ? 'HELD incoming credit for review. It was not added to the account balance.'
+            : 'APPROVED incoming credit and added it to the simulated balance.',
+        direction: 'CREDIT',
+      };
+      const updated = [record, ...loadActivityRecords()].slice(0, 30);
+      localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(updated));
+      setRecords(updated);
+      window.dispatchEvent(new Event('sentinel-activity-updated'));
+      if (!held) {
+        const nextBalance = loadAccountBalance() + tx.amount;
+        localStorage.setItem(BALANCE_STORAGE_KEY, String(nextBalance));
+        window.dispatchEvent(new Event('sentinel-balance-updated'));
+      }
+      const actionText = assessment.decision === 'BLOCK' ? 'blocked' : assessment.decision === 'VERIFY' ? 'held for review' : 'approved';
+      setIncomingResult(`AI decision: ${assessment.decision}. The incoming ₹25,000 transfer was ${actionText}. Risk score ${assessment.composite_score.toFixed(1)}/100. Evaluation source: ${result.isRealBackend ? 'backend risk engine' : 'local fallback engine'}.`);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification('SentinelAI incoming payment decision', {
+          body: `₹25,000 from an unverified sender was ${actionText} at the risk gate.`,
+          tag: record.transactionId,
+        });
+      }
+    } catch (error) {
+      setIncomingResult(error instanceof Error ? error.message : 'The incoming transaction could not be evaluated.');
+    } finally {
+      setIsEvaluatingIncoming(false);
     }
   };
   const alerts = records.filter(record => record.status === 'Flagged for review' || record.status === 'Blocked');
-  return <div className="space-y-4"><div><h2 className="text-2xl font-bold">Safety centre</h2><p className="text-sm text-zinc-400 mt-1">Review suspicious activity and understand the signals behind each alert.</p></div><Card><div className="flex items-center gap-3"><div className={'rounded-xl p-2 ' + (alerts.length ? 'bg-red-950/50 text-red-300' : 'bg-emerald-500/10 text-emerald-400')}>{alerts.length ? <AlertTriangle size={19}/> : <CheckCircle2 size={19}/>}</div><div><h3 className="font-semibold">{alerts.length ? alerts.length + ' security event' + (alerts.length === 1 ? '' : 's') + ' recorded' : 'No active alerts'}</h3><p className="text-xs text-zinc-500">{alerts.length ? 'Review the events below. Blocked attempts did not deduct funds; flagged external debits were already posted in the simulation.' : 'No unresolved risk events are recorded in this browser session.'}</p></div></div></Card>{alerts.length > 0 && <Card><h3 className="font-semibold mb-2">Recent security events</h3><ActivityList records={alerts}/></Card>}<Card><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">Desktop security notifications</h3><p className="text-sm text-zinc-400 mt-1">Enable browser notifications for simulated security alerts. This works while the browser is running and does not connect to live bank activity.</p><p className="text-xs text-zinc-500 mt-2">Permission: {notificationPermission}</p>{notificationMessage && <p className="text-xs text-emerald-300 mt-2">{notificationMessage}</p>}</div><button onClick={enableNotifications} disabled={notificationPermission === 'granted'} className="shrink-0 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 px-3 py-2 text-xs font-semibold text-zinc-200">{notificationPermission === 'granted' ? 'Enabled' : 'Enable alerts'}</button></div></Card><Card><h3 className="font-semibold mb-3">Signals evaluated</h3><div className="grid sm:grid-cols-2 gap-3 text-sm">{['Unusual payment amount','New or unfamiliar recipient','Short-window transaction bursts','Unusual payment time','New device or location context','Known blocked receiver'].map(item=><div key={item} className="flex gap-2 text-zinc-300"><ShieldCheck size={16} className="text-rose-300 shrink-0"/>{item}</div>)}</div></Card><Card><h3 className="font-semibold">Protection boundaries</h3><p className="text-sm text-zinc-400 mt-2">SentinelAI evaluates payment risk. It does not independently monitor live UPI rails, contact banks, freeze real accounts or authorize payments. The overnight alert is a simulated post-transaction event, not a live bank push notification. Final authorization remains with the bank or payment provider.</p></Card></div>;
+  return <div className="space-y-4">
+    <div><h2 className="text-2xl font-bold">Safety centre</h2><p className="text-sm text-zinc-400 mt-1">Review suspicious activity and understand the decisions behind each alert.</p></div>
+    <Card>
+      <div className="flex items-center gap-3"><div className={'rounded-xl p-2 ' + (alerts.length ? 'bg-red-950/50 text-red-300' : 'bg-emerald-500/10 text-emerald-400')}>{alerts.length ? <AlertTriangle size={19}/> : <CheckCircle2 size={19}/>}</div><div><h3 className="font-semibold">{alerts.length ? alerts.length + ' security event' + (alerts.length === 1 ? '' : 's') + ' recorded' : 'No active alerts'}</h3><p className="text-xs text-zinc-500">{alerts.length ? 'Blocked and held transactions are listed below. They were not added to the simulated balance.' : 'No unresolved risk events are recorded in this browser session.'}</p></div></div>
+    </Card>
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-4"><div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-wider text-rose-300">Unattended transaction protection</p><h3 className="mt-1 text-lg font-bold">Incoming payment risk gate</h3><p className="mt-2 text-sm leading-relaxed text-zinc-400">The agent evaluates the sender, amount, time, device and account baseline without asking the account holder to approve the risk check. Suspicious credits are blocked or held before they change the simulated balance.</p><p className="mt-2 text-xs text-zinc-500">Run the scenario to create an incoming ₹25,000 credit attempt at 3:08 AM from an unverified sender on a new device. The backend risk engine evaluates it; a local fallback is clearly identified if the backend is unavailable.</p></div><button onClick={simulateUnattendedIncoming} disabled={isEvaluatingIncoming} className="shrink-0 rounded-xl bg-rose-600 px-4 py-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50">{isEvaluatingIncoming ? 'Evaluating incoming transfer…' : 'Simulate unattended incoming transfer'}</button></div>
+      {incomingResult && <div role="status" className="mt-4 rounded-xl border border-zinc-700 bg-zinc-950/70 p-3 text-xs leading-relaxed text-zinc-200">{incomingResult}<p className="mt-2 text-rose-300">Open Activity below to inspect the full risk assessment, component scores, triggered signals and action taken.</p></div>}
+    </Card>
+    {alerts.length > 0 && <Card><h3 className="font-semibold mb-2">Recent security events</h3><ActivityList records={alerts}/></Card>}
+    <Card><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">Desktop security notifications</h3><p className="text-sm text-zinc-400 mt-1">Enable browser notifications for simulated security alerts. This works while this browser is running and does not connect to live bank activity.</p><p className="text-xs text-zinc-500 mt-2">Permission: {notificationPermission}</p>{notificationMessage && <p className="text-xs text-emerald-300 mt-2">{notificationMessage}</p>}</div><button onClick={enableNotifications} disabled={notificationPermission === 'granted'} className="shrink-0 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 px-3 py-2 text-xs font-semibold text-zinc-200">{notificationPermission === 'granted' ? 'Enabled' : 'Enable alerts'}</button></div></Card>
+    <Card><h3 className="font-semibold mb-3">Signals evaluated</h3><div className="grid sm:grid-cols-2 gap-3 text-sm">{['Unusual payment amount','New or unfamiliar sender','Short-window transaction bursts','Unusual payment time','New device or location context','Known blocked counterparty'].map(item=><div key={item} className="flex gap-2 text-zinc-300"><ShieldCheck size={16} className="text-rose-300 shrink-0"/>{item}</div>)}</div></Card>
+    <Card><h3 className="font-semibold">Protection boundaries</h3><p className="text-sm text-zinc-400 mt-2">This prototype simulates the risk gate when you run the scenario. It does not run as a background agent while the browser is closed and cannot intercept live UPI credits. Production unattended protection requires a bank or payment-provider integration that sends incoming transaction events to a server-side risk service before settlement or credit posting. The bank or provider must enforce the hold or rejection.</p></Card>
+  </div>;
 };
 const SettingsPage: React.FC = () => {
   const [resetMessage,setResetMessage] = useState('');
