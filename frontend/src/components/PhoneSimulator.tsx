@@ -629,9 +629,8 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     setPin(digits);
     setPinError(null);
 
-    if (digits.length === 4) {
-      completePinAttempt(digits, purpose);
-    }
+    // Entering the fourth digit must not authorize the payment.
+    // The user must explicitly press the confirmation button.
   };
 
   const addPinDigit = (
@@ -1091,6 +1090,15 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
           <Delete className="w-5 h-5" />
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => completePinAttempt(pin, purpose)}
+        disabled={pin.length !== 4}
+        className="w-full mt-4 py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        Confirm PIN
+      </button>
     </div>
   );
 
@@ -1870,6 +1878,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
               ) : (
                 <button
                   onClick={() => {
+                    pinAuthorizedTransactionRef.current = null;
                     setPin('');
                     setPinError(null);
                     setScreen('stepup_pin');
