@@ -30,6 +30,8 @@ The composite risk score currently combines Isolation Forest anomaly, transactio
 
 The browser simulator starts with a fictional available balance of ₹2,00,000. The Croma Electronics laptop scenario uses a ₹96,000 payment, leaving enough balance to continue the demonstration. Successful simulated payments and the overnight alert update this browser-local balance.
 
+The simulator includes two first-time UPI recipient examples: a ₹25,000 payment to an unfamiliar ID from a recognised device, intended to produce MEDIUM / VERIFY, and a ₹90,000 payment to an unverified new ID from an unfamiliar emulator device, intended to trigger the combined HIGH / BLOCK policy. These recipients are synthetic and are not part of the saved contacts list.
+
 The overnight scenario represents an externally initiated ₹25,000 debit appearing in account activity at 3:08 AM. It creates a security alert, lowers the simulated balance, and adds a flagged record to Activity. This is a post-transaction monitoring example: it demonstrates detection and customer notification, not pre-authorization blocking or recovery of already-debited funds. If the user enables browser notifications, the scenario can also trigger a desktop notification while the browser is running. It is not a live bank feed or background push-notification service.
 
 ## Server-side incoming transaction monitoring
