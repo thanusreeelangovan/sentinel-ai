@@ -259,6 +259,8 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const scanTimerRef = useRef<number | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
   const recordedRiskTransactionRef = useRef<string | null>(null);
+  // A payment can be finalized only after a matching PIN was entered for this exact transaction.
+  const pinAuthorizedTransactionRef = useRef<string | null>(null);
 
   const filteredContacts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -363,6 +365,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     }
 
     setTakeoverDemo(false);
+    pinAuthorizedTransactionRef.current = null;
 
     if (blockedReceivers.includes(id)) {
       setPinError('This receiver is blocked. Unblock them before starting another payment.');
@@ -580,6 +583,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   ) => {
     window.setTimeout(() => {
       if (enteredPin !== transactionPin) {
+        pinAuthorizedTransactionRef.current = null;
         setPin('');
         if (purpose === 'payment' || purpose === 'stepup') {
           setPinError('Incorrect demo UPI PIN. Enter 4092 to authorize this payment.');
@@ -609,8 +613,9 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       } else if (purpose === 'activity') {
         setScreen('activity_detail');
       } else if (purpose === 'payment' || purpose === 'stepup') {
-        // Risk assessment already completed before PIN authorization.
-        // A valid PIN authorizes the payment; it never triggers or changes the risk decision.
+        // Risk assessment is not payment authorization. Record explicit PIN approval
+        // for this transaction before allowing the balance or activity to change.
+        pinAuthorizedTransactionRef.current = transaction.transaction_id;
         completePayment(enteredPin);
       }
     }, 120);
@@ -644,14 +649,18 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     if (
       authorizedPin.length !== 4 ||
       authorizedPin !== transactionPin ||
+      pinAuthorizedTransactionRef.current !== transaction.transaction_id ||
       (screen !== 'payment_pin' && screen !== 'stepup_pin')
     ) {
+      pinAuthorizedTransactionRef.current = null;
       setPin('');
       setPinError('Enter your demo UPI PIN to authorize this payment.');
       setScreen('payment_pin');
       return;
     }
 
+    // Consume authorization immediately so it cannot be replayed or reused.
+    pinAuthorizedTransactionRef.current = null;
     const amount = transaction.amount;
     if (amount > accountBalance) {
       setPinError(`Insufficient balance. Available: ₹${formatAmount(accountBalance)}.`);
@@ -765,6 +774,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   }, [isProcessing, assessment]);
 
   const cancelRiskPayment = () => {
+    pinAuthorizedTransactionRef.current = null;
     setLastReceipt(null);
     setScreen('home');
     onReset();
@@ -1585,7 +1595,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
             <Loader2 className="w-9 h-9 text-rose-400 animate-spin" />
             <h3 className="text-base font-bold text-white mt-5">Assessing transaction risk</h3>
             <p className="text-xs text-zinc-500 mt-2">
-              SentinelAI evaluates the recipient, amount, timing and behavioural signals before requesting your UPI PIN.
+              SentinelAI evaluates the recipient, amount, timing and behavioural signals first. No payment is processed until you manually enter the demo PIN 4092.
             </p>
             <div className="mt-6 w-full max-w-[250px] space-y-2">
               {['Transaction context', 'Risk signals', 'Risk decision'].map((label, index) => (
