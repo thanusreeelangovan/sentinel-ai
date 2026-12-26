@@ -41,3 +41,95 @@ def test_accepts_valid_fresh_signature(monkeypatch):
     timestamp = str(int(time.time()))
     signature = build_webhook_signature(payload, "test-secret", timestamp)
     assert verify_webhook_signature(payload, signature, timestamp) is True
+
+
+# Endpoint-level tests use the shared PostgreSQL-backed TestClient fixture.
+import json
+import uuid
+
+from app.ml.baseline import load_training_transactions
+
+
+def _signed_headers(payload: bytes, secret: str, timestamp: str | None = None):
+    signed_at = timestamp or str(int(time.time()))
+    return {
+        "X-Sentinel-Timestamp": signed_at,
+        "X-Sentinel-Signature": build_webhook_signature(payload, secret, signed_at),
+        "Content-Type": "application/json",
+    }
+
+
+def test_incoming_webhook_fails_closed_when_secret_is_missing(client, monkeypatch):
+    monkeypatch.delenv("SENTINELAI_WEBHOOK_SECRET", raising=False)
+    response = client.post(
+        "/webhooks/transactions/incoming",
+        content=b"{}",
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Incoming transaction webhook is not configured"
+
+
+def test_incoming_webhook_rejects_invalid_signature(client, monkeypatch):
+    monkeypatch.setenv("SENTINELAI_WEBHOOK_SECRET", "test-secret")
+    response = client.post(
+        "/webhooks/transactions/incoming",
+        content=b"{}",
+        headers={
+            "X-Sentinel-Timestamp": str(int(time.time())),
+            "X-Sentinel-Signature": "sha256=invalid",
+            "Content-Type": "application/json",
+        },
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid webhook signature"
+
+
+def test_incoming_webhook_rejects_invalid_signed_payload(client, monkeypatch):
+    secret = "test-secret"
+    monkeypatch.setenv("SENTINELAI_WEBHOOK_SECRET", secret)
+    body = b'{"transaction_id":"missing-required-fields"}'
+    response = client.post(
+        "/webhooks/transactions/incoming",
+        content=body,
+        headers=_signed_headers(body, secret),
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Invalid transaction event payload"
+
+
+def test_incoming_webhook_persists_decision_and_is_idempotent(client, monkeypatch):
+    secret = "test-secret"
+    monkeypatch.setenv("SENTINELAI_WEBHOOK_SECRET", secret)
+    payload = load_training_transactions()[0]
+    payload["transaction_id"] = f"TXN_WEBHOOK_{uuid.uuid4().hex}"
+    payload["user_id"] = f"USR_WEBHOOK_{uuid.uuid4().hex}"
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    headers = _signed_headers(body, secret)
+
+    first = client.post(
+        "/webhooks/transactions/incoming",
+        content=body,
+        headers=headers,
+    )
+    assert first.status_code == 200
+    first_result = first.json()
+    assert first_result["transaction_id"] == payload["transaction_id"]
+    assert first_result["duplicate"] is False
+    assert first_result["provider_enforcement_required"] is True
+    assert first_result["action"] in {
+        "ALLOW_CREDIT",
+        "HOLD_FOR_REVIEW",
+        "REJECT_OR_HOLD_BEFORE_CREDIT",
+    }
+
+    retry = client.post(
+        "/webhooks/transactions/incoming",
+        content=body,
+        headers=headers,
+    )
+    assert retry.status_code == 200
+    retry_result = retry.json()
+    assert retry_result["duplicate"] is True
+    assert retry_result["decision"] == first_result["decision"]
+    assert retry_result["risk_score"] == first_result["risk_score"]
