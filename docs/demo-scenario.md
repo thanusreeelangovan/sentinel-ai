@@ -6,9 +6,9 @@ Demonstrate that SentinelAI evaluates a digital payment before final authorizati
 
 ## Recommended Demo Order
 
-### 0. New reviewer PIN setup
+### 0. Demo PIN
 
-On each fresh page load, create a 4-digit demo PIN and confirm it. The same session PIN authorizes simulated payments and is used for the medium-risk step-up challenge. The PIN is held in memory only and is cleared by a page refresh. Never use a real bank or UPI PIN.
+Use the fixed reviewer demo PIN `4092`. It is configured in the frontend and is not created on page load. Never use a real bank or UPI PIN.
 
 ### 1. Health and deployment
 
@@ -36,7 +36,7 @@ Decision: APPROVE
 Action: proceed normally
 ```
 
-Narration: SentinelAI evaluates the payment before authorization. Since the risk remains within the normal range, the transaction proceeds without additional friction.
+Narration: SentinelAI evaluates the payment before authorization. Since the risk remains within the normal range, the simulator opens the PIN screen. Manually enter `4092` and press **Confirm PIN**. The payment is not processed by the risk decision itself.
 
 ### 3. Medium-risk transaction
 
@@ -50,9 +50,9 @@ Decision: VERIFY
 Action: step-up verification required
 ```
 
-Authorize the simulated payment with the session demo PIN. After the MEDIUM decision, re-enter the same PIN for step-up verification. A mismatch cancels the payment and leaves the simulated balance unchanged; a match allows the payment to proceed.
+After the MEDIUM decision, click **Verify and continue**. This button must only open the PIN screen. Manually enter `4092` and press **Confirm PIN**. A mismatch cancels the payment and leaves the simulated balance unchanged; a match allows the payment to proceed.
 
-Narration: SentinelAI detected elevated risk but not enough evidence for a hard block, so it introduces an additional verification step. The second entry must match the PIN the reviewer created at the start of the session.
+Narration: SentinelAI detected elevated risk but not enough evidence for a hard block, so it introduces an additional verification step. Risk review and payment authorization are separate actions. The PIN is never submitted automatically when the fourth digit is entered.
 
 ### 4. High-risk transaction
 

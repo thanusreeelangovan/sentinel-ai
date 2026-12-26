@@ -131,7 +131,7 @@ export function calculateRiskAssessment(
   if (accountTakeover) {
     explanation = `Payment hard-blocked: SentinelAI detected an account-takeover pattern on ₹${tx.amount.toLocaleString('en-IN')} to ${tx.receiver_name || tx.receiver_id}. A valid UPI PIN is not sufficient to override this policy.`;
   } else if (decision === 'APPROVE') {
-    explanation = `SentinelAI verified this ₹${tx.amount.toLocaleString('en-IN')} transaction to ${tx.receiver_name || tx.receiver_id} as safe (${compositeScore}/100 low risk) and authorized immediate routing.`;
+    explanation = `SentinelAI assessed this ₹${tx.amount.toLocaleString('en-IN')} transaction to ${tx.receiver_name || tx.receiver_id} as low risk (${compositeScore}/100). The payment may proceed to the required manual demo PIN authorization step.`;
   } else if (decision === 'VERIFY') {
     explanation = `SentinelAI flagged elevated risk (${compositeScore}/100 medium risk) on ₹${tx.amount.toLocaleString('en-IN')} to ${tx.receiver_name || tx.receiver_id} due to ${reasonCodes.join(', ')}. Step-up secondary verification required.`;
   } else {

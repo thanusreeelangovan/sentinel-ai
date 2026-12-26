@@ -18,8 +18,8 @@ The product is organized around a consumer financial workspace: Home, Activity, 
 
 | Composite score | Risk level | Backend decision | Payment flow |
 |---:|---|---|---|
-| <= 40 | LOW | `APPROVE` | Proceed normally |
-| > 40 to 75 | MEDIUM | `VERIFY` | Step-up verification |
+| <= 40 | LOW | `APPROVE` | Proceed to mandatory manual demo PIN entry and confirmation |
+| > 40 to 75 | MEDIUM | `VERIFY` | Require manual step-up PIN entry and confirmation |
 | > 75 | HIGH | `BLOCK` | Stop or restrict the payment |
 | Account takeover pattern | HIGH | `BLOCK` | Hard block; the same UPI PIN cannot override it |
 | Combined high-value payment (5x usual maximum), new recipient and new device | HIGH | `BLOCK` | Hard block; verification cannot override the combined pattern |
@@ -146,9 +146,11 @@ The live service URLs are listed in the [Live deployment](#live-deployment) sect
 
 ## Demo UPI PIN
 
-At the start of each page load, a reviewer creates and confirms a 4-digit demo PIN. The PIN remains in application memory for that page session and is cleared on refresh, so each fresh visit can represent a new demo user.
+The demo UPI PIN is fixed at `4092` in the frontend for reviewer demonstrations. It is not created by the reviewer and is not a real bank credential.
 
-The same demo PIN is used to authorize simulated payments and to complete medium-risk step-up verification. A mismatch during the second verification cancels the payment and does not deduct the simulated balance. The PIN is not persisted, sent to the backend, or used as a real bank credential.
+For a LOW-risk transaction, SentinelAI displays the PIN screen after risk evaluation. For a MEDIUM-risk transaction, **Verify and continue** only opens the PIN screen. In both cases, the reviewer must manually type the four digits or use the keypad, then press **Confirm PIN**. Entering the fourth digit does not submit the PIN, and clicking **Verify and continue** never processes a payment. Only a successful explicit PIN confirmation can update the simulated balance and activity. A mismatch cancels the payment without deducting the simulated balance.
+
+The demo PIN is not persisted or sent to the backend. This is a presentation simulation, not bank authentication or payment authorization.
 
 This is a presentation simulation, not authentication. It does not create server-side user accounts, protect backend APIs, or provide bank-grade authorization. Never enter a real UPI PIN, OTP, card credential or banking password.
 

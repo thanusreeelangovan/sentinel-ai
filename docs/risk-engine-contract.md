@@ -6,11 +6,11 @@ The backend uses exactly three transaction decisions:
 
 | Composite score | Risk level | Decision | Intended action |
 |---:|---|---|---|
-| 0 to 40 | LOW | `APPROVE` | Proceed normally |
-| Above 40 to 75 | MEDIUM | `VERIFY` | Require step-up verification |
+| 0 to 40 | LOW | `APPROVE` | Proceed to mandatory manual demo PIN entry and confirmation |
+| Above 40 to 75 | MEDIUM | `VERIFY` | Require manual step-up PIN entry and confirmation |
 | Above 75 to 100 | HIGH | `BLOCK` | Intercept and require a high-risk warning / verification flow before any later payment continuation |
 
-The backend decision is authoritative. Frontend labels should not redefine these thresholds.
+The backend decision is authoritative for risk classification only. `APPROVE` is not payment authorization and must never trigger balance changes or simulated payment completion. The frontend must require a separate, explicit manual demo PIN confirmation before processing any simulated payment.
 
 ## Composite Score
 

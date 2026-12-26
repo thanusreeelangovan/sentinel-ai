@@ -261,6 +261,8 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   const recordedRiskTransactionRef = useRef<string | null>(null);
   // A payment can be finalized only after a matching PIN was entered for this exact transaction.
   const pinAuthorizedTransactionRef = useRef<string | null>(null);
+  // Prevent a second confirmation click from replaying the same PIN attempt.
+  const pinAttemptInProgressRef = useRef(false);
 
   const filteredContacts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -313,6 +315,8 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
 
   const goHome = () => {
     stopCamera();
+    pinAttemptInProgressRef.current = false;
+    pinAuthorizedTransactionRef.current = null;
     resetSensitiveState();
     setScreen('home');
     setSelectedRecord(null);
@@ -365,6 +369,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     }
 
     setTakeoverDemo(false);
+    pinAttemptInProgressRef.current = false;
     pinAuthorizedTransactionRef.current = null;
 
     if (blockedReceivers.includes(id)) {
@@ -581,64 +586,67 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     enteredPin: string,
     purpose: 'balance' | 'payment' | 'stepup' | 'activity',
   ) => {
-    window.setTimeout(() => {
-      if (enteredPin !== transactionPin) {
-        pinAuthorizedTransactionRef.current = null;
-        setPin('');
-        if (purpose === 'payment' || purpose === 'stepup') {
-          setPinError('Incorrect demo UPI PIN. Enter 4092 to authorize this payment.');
-          setScreen('payment_cancelled');
-          onReset();
-          onLogEvent?.(
-            purpose === 'stepup' ? 'MEDIUM_RISK_STEPUP_PIN_MISMATCH' : 'PAYMENT_PIN_MISMATCH',
-            {
-              transaction_id: transaction.transaction_id,
-              amount: transaction.amount,
-              outcome: 'PAYMENT_CANCELLED',
-            },
-          );
-          return;
-        }
-        setPinError('Incorrect demo UPI PIN. Please try again.');
-        window.setTimeout(() => pinInputRef.current?.focus(), 0);
+    if (pinAttemptInProgressRef.current) return;
+    if (enteredPin.length !== 4) {
+      setPinError('Enter all 4 digits before confirming.');
+      return;
+    }
+
+    // Confirmation is deliberately synchronous. The fourth digit only fills the
+    // field; this function runs only when the user presses Confirm PIN.
+    pinAttemptInProgressRef.current = true;
+
+    if (enteredPin !== transactionPin) {
+      pinAttemptInProgressRef.current = false;
+      pinAuthorizedTransactionRef.current = null;
+      setPin('');
+      if (purpose === 'payment' || purpose === 'stepup') {
+        setPinError('Incorrect demo UPI PIN. Enter 4092 to authorize this payment.');
+        setScreen('payment_cancelled');
+        onReset();
+        onLogEvent?.(
+          purpose === 'stepup' ? 'MEDIUM_RISK_STEPUP_PIN_MISMATCH' : 'PAYMENT_PIN_MISMATCH',
+          {
+            transaction_id: transaction.transaction_id,
+            amount: transaction.amount,
+            outcome: 'PAYMENT_CANCELLED',
+          },
+        );
         return;
       }
+      setPinError('Incorrect demo UPI PIN. Please try again.');
+      window.setTimeout(() => pinInputRef.current?.focus(), 0);
+      return;
+    }
 
-      setPin('');
-      setPinError(null);
+    setPin('');
+    setPinError(null);
 
-      if (purpose === 'balance') {
-        setBalanceVisible(true);
-        setScreen('balance');
-      } else if (purpose === 'activity') {
-        setScreen('activity_detail');
-      } else if (purpose === 'payment' || purpose === 'stepup') {
-        // Risk assessment is not payment authorization. Record explicit PIN approval
-        // for this transaction before allowing the balance or activity to change.
-        pinAuthorizedTransactionRef.current = transaction.transaction_id;
-        completePayment(enteredPin);
-      }
-    }, 120);
+    if (purpose === 'balance') {
+      pinAttemptInProgressRef.current = false;
+      setBalanceVisible(true);
+      setScreen('balance');
+    } else if (purpose === 'activity') {
+      pinAttemptInProgressRef.current = false;
+      setScreen('activity_detail');
+    } else if (purpose === 'payment' || purpose === 'stepup') {
+      // Risk approval is not payment authorization. A correct, explicit PIN
+      // confirmation is required for this exact transaction.
+      pinAuthorizedTransactionRef.current = transaction.transaction_id;
+      completePayment(enteredPin);
+    }
   };
 
-  const updatePin = (
-    rawValue: string,
-    purpose: 'balance' | 'payment' | 'stepup' | 'activity',
-  ) => {
+  const updatePin = (rawValue: string) => {
     const digits = rawValue.replace(/\D/g, '').slice(0, 4);
     setPin(digits);
     setPinError(null);
-
-    // Entering the fourth digit must not authorize the payment.
-    // The user must explicitly press the confirmation button.
+    // Do not submit here. The user must press Confirm PIN.
   };
 
-  const addPinDigit = (
-    digit: string,
-    purpose: 'balance' | 'payment' | 'stepup' | 'activity',
-  ) => {
+  const addPinDigit = (digit: string) => {
     if (pin.length >= 4) return;
-    updatePin(pin + digit, purpose);
+    updatePin(pin + digit);
     window.setTimeout(() => pinInputRef.current?.focus(), 0);
   };
 
@@ -652,6 +660,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
       (screen !== 'payment_pin' && screen !== 'stepup_pin')
     ) {
       pinAuthorizedTransactionRef.current = null;
+      pinAttemptInProgressRef.current = false;
       setPin('');
       setPinError('Enter your demo UPI PIN to authorize this payment.');
       setScreen('payment_pin');
@@ -662,6 +671,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
     pinAuthorizedTransactionRef.current = null;
     const amount = transaction.amount;
     if (amount > accountBalance) {
+      pinAttemptInProgressRef.current = false;
       setPinError(`Insufficient balance. Available: ₹${formatAmount(accountBalance)}.`);
       setScreen('review');
       return;
@@ -773,6 +783,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
   }, [isProcessing, assessment]);
 
   const cancelRiskPayment = () => {
+    pinAttemptInProgressRef.current = false;
     pinAuthorizedTransactionRef.current = null;
     setLastReceipt(null);
     setScreen('home');
@@ -918,6 +929,8 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
         receiver_type: payee.receiver_type,
       };
 
+    pinAttemptInProgressRef.current = false;
+    pinAuthorizedTransactionRef.current = null;
     setTakeoverDemo(Boolean(scenario.takeover));
     setPaymentMethod('DEMO');
     setSelectedContact(contact);
@@ -1054,13 +1067,13 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
           autoComplete="off"
           maxLength={4}
           value={pin}
-          onChange={event => updatePin(event.target.value, purpose)}
+          onChange={event => updatePin(event.target.value)}
           aria-label="Enter 4-digit demo UPI PIN"
           placeholder="Enter 4-digit PIN"
           className="mt-6 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-center text-lg font-semibold tracking-[0.45em] text-white outline-none placeholder:text-xs placeholder:tracking-normal placeholder:text-zinc-600 focus:border-rose-500"
         />
         <div className="flex justify-center gap-2 mt-3">
-          <span className="text-[9px] text-zinc-600">You can type the PIN or use the keypad below.</span>
+          <span className="text-[9px] text-zinc-600">Enter the PIN, then press Confirm PIN. Typing alone will not submit it.</span>
         </div>
 
         {pinError && <p className="text-xs text-red-400 mt-4">{pinError}</p>}
@@ -1070,7 +1083,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(number => (
           <button
             key={number}
-            onClick={() => addPinDigit(String(number), purpose)}
+            onClick={() => addPinDigit(String(number))}
             className="h-14 rounded-2xl border border-zinc-700 bg-zinc-900 text-white text-lg font-semibold hover:border-rose-500 transition"
           >
             {number}
@@ -1078,7 +1091,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
         ))}
         <div />
         <button
-          onClick={() => addPinDigit('0', purpose)}
+          onClick={() => addPinDigit('0')}
           className="h-14 rounded-2xl border border-zinc-700 bg-zinc-900 text-white text-lg font-semibold hover:border-rose-500 transition"
         >
           0
