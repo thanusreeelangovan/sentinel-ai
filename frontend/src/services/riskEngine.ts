@@ -30,7 +30,7 @@ export function calculateRiskAssessment(
   if (tx.receiver_id.includes('crypto') || tx.receiver_id.includes('shadow') || tx.receiver_type === 'unverified_p2p') {
     receiverScore = 95.0;
     anomalyScore += 45.0;
-  } else if (tx.receiver_type === 'new_merchant') {
+  } else if (tx.receiver_type === 'new_merchant' || tx.receiver_type === 'new_receiver') {
     receiverScore = 52.0;
     anomalyScore += 20.0;
   } else {
