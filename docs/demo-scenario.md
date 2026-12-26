@@ -33,7 +33,7 @@ Expected backend behavior:
 ```text
 Risk level: LOW
 Decision: APPROVE
-Action: proceed normally
+Action: proceed to manual demo PIN entry and confirmation
 ```
 
 Narration: SentinelAI evaluates the payment before authorization. Since the risk remains within the normal range, the simulator opens the PIN screen. Manually enter `4092` and press **Confirm PIN**. The payment is not processed by the risk decision itself.

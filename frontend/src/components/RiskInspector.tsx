@@ -147,7 +147,7 @@ export const RiskInspector: React.FC<RiskInspectorProps> = ({
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-300"><Info size={13}/> Why this decision was made</div>
             <p className="text-xs leading-relaxed text-zinc-300 mt-2">{assessment.explanation}</p>
             <p className="text-[10px] text-zinc-500 mt-2">
-              Policy: {assessment.policy_applied}. {assessment.composite_score <= 40 ? 'Scores up to 40 are low risk. The simulated payment still requires manual PIN entry and confirmation.' : assessment.composite_score <= 75 ? 'Scores above 40 and up to 75 require manual step-up PIN entry and confirmation.' : 'Scores above 75 are blocked. Certain high-confidence combinations are also hard-blocked even if the weighted score is lower.'}
+              Policy: {assessment.policy_applied}. {assessment.risk_level === 'LOW' ? 'This transaction is low risk, but the simulated payment still requires manual PIN entry and confirmation.' : assessment.risk_level === 'MEDIUM' ? 'This transaction requires manual step-up PIN entry and confirmation.' : 'This transaction is blocked. Certain high-confidence combinations can trigger a hard block even when the weighted score is lower.'}
             </p>
             <p className="text-[9px] leading-relaxed text-zinc-500 mt-2">The score is a risk index from 0 to 100, not a percentage probability that fraud occurred. The decision combines weighted model components with hard policy rules.</p>
           </div>

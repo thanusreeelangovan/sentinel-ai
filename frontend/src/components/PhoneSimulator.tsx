@@ -1064,7 +1064,7 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
           autoFocus
           type="password"
           inputMode="numeric"
-          autoComplete="off"
+          autoComplete="new-password"
           maxLength={4}
           value={pin}
           onChange={event => updatePin(event.target.value)}

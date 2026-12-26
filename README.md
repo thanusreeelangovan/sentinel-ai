@@ -152,7 +152,7 @@ For a LOW-risk transaction, SentinelAI displays the PIN screen after risk evalua
 
 The demo PIN is not persisted or sent to the backend. This is a presentation simulation, not bank authentication or payment authorization.
 
-This is a presentation simulation, not authentication. It does not create server-side user accounts, protect backend APIs, or provide bank-grade authorization. Never enter a real UPI PIN, OTP, card credential or banking password.
+This demo PIN is a UI-only safeguard for the simulator. It does not create server-side user accounts, protect backend APIs, or provide bank-grade authorization. Never enter a real UPI PIN, OTP, card credential or banking password.
 
 ## Current integration boundaries
 

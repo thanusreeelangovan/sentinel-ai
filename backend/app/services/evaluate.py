@@ -78,8 +78,8 @@ def _build_explanation(
     receiver = transaction.receiver_name or transaction.receiver_id
     if decision == "APPROVE":
         return (
-            f"SentinelAI verified this INR {amount} transaction to {receiver} as safe "
-            f"({composite_score}/100 low risk). The payment may proceed to the required manual demo PIN authorization step."
+            f"SentinelAI classified this INR {amount} transaction to {receiver} as low risk "
+            f"({composite_score}/100). It may proceed to the required manual demo PIN authorization step."
         )
     detail = "; ".join(reasons) if reasons else ", ".join(reason_codes)
     if decision == "VERIFY":
