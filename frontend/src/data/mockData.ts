@@ -128,8 +128,8 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
   { id: 'demo-low', title: 'Low risk', subtitle: 'Known merchant, usual amount', accent: 'green', payee: PRESET_PAYEES[0] },
   { id: 'demo-medium', title: 'Medium risk · laptop purchase', subtitle: '₹96,000 · first-time electronics merchant · recognised device', accent: 'amber', payee: PRESET_PAYEES[2] },
   { id: 'demo-high', title: 'High-value suspicious transfer', subtitle: '₹50,000 · unverified P2P recipient · unfamiliar device', accent: 'red', payee: PRESET_PAYEES[3] },
-  { id: 'demo-new-medium', title: 'New UPI ID · medium risk', subtitle: '₹25,000 · recipient not in saved contacts · recognised device', accent: 'amber', payee: PRESET_PAYEES[6] },
-  { id: 'demo-new-high', title: 'New UPI ID · high risk', subtitle: '₹90,000 · unverified recipient · unfamiliar device · unusual amount', accent: 'red', payee: PRESET_PAYEES[7] },
+  { id: 'demo-new-medium', title: 'New UPI ID · medium risk', subtitle: '₹25,000 · recipient not in saved contacts · recognised device', accent: 'amber', payee: PRESET_PAYEES[5] },
+  { id: 'demo-new-high', title: 'New UPI ID · high risk', subtitle: '₹90,000 · unverified recipient · unfamiliar device · unusual amount', accent: 'red', payee: PRESET_PAYEES[6] },
   {
     id: 'demo-overnight',
     title: 'Overnight unauthorized debit alert',
