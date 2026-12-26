@@ -54,7 +54,16 @@ After the MEDIUM decision, click **Verify and continue**. This button must only 
 
 Narration: SentinelAI detected elevated risk but not enough evidence for a hard block, so it introduces an additional verification step. Risk review and payment authorization are separate actions. The PIN is never submitted automatically when the fourth digit is entered.
 
-### 4. High-risk transaction
+### 4. New recipient scenarios
+
+Use the two dedicated simulator cards to compare a first-time UPI ID under different surrounding conditions:
+
+- **Medium:** `new.receiver.medium@okaxis`, ₹25,000, recipient not in saved contacts, recognised device. Expected result: MEDIUM / VERIFY. The recipient is unfamiliar, but there is no second strong compromise signal.
+- **High:** `new.receiver.high@okaxis`, ₹90,000, unverified recipient, unfamiliar emulator device and unusual amount. Expected result: HIGH / BLOCK through the combined new-recipient, new-device and high-value policy. A PIN cannot override this block.
+
+These are synthetic demo identities, not real recipients. The recipient is deliberately not included in the saved contacts list.
+
+### 5. High-risk transaction
 
 Submit a transaction that produces a score above 75.
 
@@ -70,7 +79,7 @@ Show the high-risk warning, triggered signals, risk report and report/block-reci
 
 Narration: Instead of discovering suspicious activity after the transfer, SentinelAI intercepts the payment at the pre-authorization stage and surfaces the reasons that caused the high-risk decision.
 
-### 5. Explainability
+### 6. Explainability
 
 For medium and high-risk cases, show the risk score, reason codes, risk breakdown and user-facing explanation. Detailed risk information is available at:
 
@@ -80,7 +89,7 @@ GET /transactions/{transaction_id}/risk-details
 
 Emphasize that explanations describe an existing decision. They do not independently score transactions.
 
-### 6. Persistence
+### 7. Persistence
 
 Show the evaluated transaction through:
 
@@ -91,7 +100,7 @@ GET /transactions/{transaction_id}
 
 This demonstrates that the risk result is persisted rather than existing only in frontend state.
 
-### 7. Report transaction
+### 8. Report transaction
 
 For an evaluated transaction, call:
 
