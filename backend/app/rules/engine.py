@@ -2,8 +2,8 @@ from app.rules.state import observe_user
 from app.schemas.rules import RuleEngineResult
 from app.schemas.transaction import Transaction
 
-KNOWN_RECEIVER_TYPES = {"merchant", "user", "bank", "bank_account", "bank account"}
-UNUSUAL_RECEIVER_TYPES = {"new_merchant", "unverified_p2p"}
+KNOWN_RECEIVER_TYPES = {"merchant", "user", "bank", "bank_account", "bank account", "new_receiver"}
+UNUSUAL_RECEIVER_TYPES = {"new_merchant", "unverified_p2p", "new_receiver"}
 EMULATOR_DEVICE_TYPES = {"android_emulator", "new_device"}
 NIGHTTIME_HOURS = range(0, 5)
 LOCATION_SHIFT_DEGREES = 1.0
