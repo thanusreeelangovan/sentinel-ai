@@ -70,10 +70,25 @@ export function calculateRiskAssessment(
     behavioralScore += 20.0;
   }
 
+  const suspiciousRecipient = ['unverified_p2p', 'new_merchant', 'new_receiver'].includes(tx.receiver_type);
+  const unfamiliarDevice =
+    tx.device_type === 'android_emulator' ||
+    tx.device_type === 'new_device' ||
+    tx.device_id.includes('emu') ||
+    tx.device_id.includes('bot');
+
+  // A very unusual amount sent to a new recipient from an unfamiliar or
+  // compromised device is a high-confidence fraud pattern, regardless of
+  // whether the weighted score alone crosses the HIGH threshold.
+  const highConfidencePaymentPattern =
+    ratio >= 5 &&
+    suspiciousRecipient &&
+    unfamiliarDevice;
+
   const accountTakeover =
     unusualHour &&
     ratio >= 5 &&
-    ['unverified_p2p', 'new_merchant'].includes(tx.receiver_type);
+    suspiciousRecipient;
 
   // Apply overrides if provided (for sandbox experimentation)
   const finalAnomaly = Math.min(100, Math.max(0, overrides?.anomaly ?? anomalyScore));
@@ -109,6 +124,10 @@ export function calculateRiskAssessment(
     decision = 'BLOCK';
     riskLevel = 'HIGH';
     policyApplied = 'POLICY_ACCOUNT_TAKEOVER_HARD_BLOCK';
+  } else if (highConfidencePaymentPattern) {
+    decision = 'BLOCK';
+    riskLevel = 'HIGH';
+    policyApplied = 'POLICY_HIGH_CONFIDENCE_PAYMENT_BLOCK';
   }
 
   // Generate reason codes directly tied to triggered rules
@@ -120,6 +139,7 @@ export function calculateRiskAssessment(
   if (ratio > 3) reasonCodes.push('UNUSUAL_AMOUNT_SURGE');
   if (tx.device_type === 'android_emulator') reasonCodes.push('EMULATOR_DEVICE_DETECTED');
   if (unusualHour) reasonCodes.push('UNUSUAL_HOUR');
+  if (highConfidencePaymentPattern) reasonCodes.unshift('HIGH_CONFIDENCE_RISK_PATTERN');
   if (accountTakeover) reasonCodes.unshift('ACCOUNT_TAKEOVER_SUSPECTED');
 
   if (reasonCodes.length === 0 && riskLevel === 'LOW') {
@@ -130,6 +150,8 @@ export function calculateRiskAssessment(
   let explanation = '';
   if (accountTakeover) {
     explanation = `Payment hard-blocked: SentinelAI detected an account-takeover pattern on ₹${tx.amount.toLocaleString('en-IN')} to ${tx.receiver_name || tx.receiver_id}. A valid UPI PIN is not sufficient to override this policy.`;
+  } else if (highConfidencePaymentPattern) {
+    explanation = `Payment hard-blocked: SentinelAI detected a high-confidence risk pattern involving an unusual amount, a new or unverified recipient, and an unfamiliar device. A valid UPI PIN is not sufficient to override this policy.`;
   } else if (decision === 'APPROVE') {
     explanation = `SentinelAI assessed this ₹${tx.amount.toLocaleString('en-IN')} transaction to ${tx.receiver_name || tx.receiver_id} as low risk (${compositeScore}/100). The payment may proceed to the required manual demo PIN authorization step.`;
   } else if (decision === 'VERIFY') {
