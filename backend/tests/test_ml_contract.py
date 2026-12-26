@@ -52,3 +52,21 @@ def test_feature_ablation_contributions_are_finite_and_ranked(
 
     magnitudes = [abs(float(item["contribution"])) for item in contributions]
     assert magnitudes == sorted(magnitudes, reverse=True)
+
+
+def test_synthetic_benchmark_returns_bounded_metrics_and_consistent_counts() -> None:
+    from app.ml.benchmark import run_synthetic_benchmark
+
+    result = run_synthetic_benchmark(sample_count_per_class=5)
+
+    assert result["dataset_type"] == "synthetic_controlled_scenarios"
+    assert result["sample_count"] == 10
+    assert result["positive_cases"] == 5
+    assert result["negative_cases"] == 5
+
+    for metric in result["metrics"].values():
+        assert 0.0 <= metric <= 1.0
+
+    matrix = result["confusion_matrix"]
+    assert sum(matrix.values()) == result["sample_count"]
+    assert result["limitations"]
