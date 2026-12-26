@@ -138,6 +138,7 @@ const loadBlocked = (): string[] => {
 const consumerReason = (code: string): string => {
   const labels: Record<string, string> = {
     HIGH_ANOMALY: 'This payment pattern is unusual for your account.',
+    HIGH_CONFIDENCE_RISK_PATTERN: 'A much larger than usual amount is being sent to a new or unverified recipient from an unfamiliar device.',
     HIGH_TRANSACTION_VELOCITY: 'Several payment signals indicate unusually high activity.',
     NEW_RECEIVER: 'You have little or no payment history with this receiver.',
     UNKNOWN_RECEIVER_TYPE: 'The receiver category could not be fully verified.',
