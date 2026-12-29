@@ -1,4 +1,4 @@
-"""Run the deterministic synthetic Isolation Forest benchmark.
+"""Compare rules-only and rules-plus-Isolation-Forest on labelled synthetic scenarios.
 
 From the backend directory:
     python -m scripts.evaluate_ml
