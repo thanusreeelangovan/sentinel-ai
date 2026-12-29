@@ -33,7 +33,7 @@ def _scenario(index: int, kind: str, rng: random.Random) -> tuple[Transaction, i
         else rng.uniform(250, 4_000)
     )
     hour = 14 if legitimate_large or not fraud else rng.choice([0, 1, 2, 3, 4])
-    receiver_type = "new_receiver" if kind in {"night_new_receiver_device", "emulator_new_receiver"} else "merchant"
+    receiver_type = "new_receiver" if kind in {"legitimate_large_first_payment", "night_new_receiver_device", "emulator_new_receiver"} else "merchant"
     device_type = "android_emulator" if kind == "emulator_new_receiver" else "android"
     previous_count = 35 if legitimate_large else 2 if fraud else 80
     device_id = f"DEV_{index:04d}" if device_type == "android" else f"EMU_{index:04d}"
@@ -130,8 +130,8 @@ def run_synthetic_benchmark(repeats_per_scenario: int = 20) -> dict[str, Any]:
         combined_elapsed = (perf_counter() - started) * 1000
 
         labels.append(label)
-        rules_predictions.append(1 if rules_decision == "BLOCK" else 0)
-        combined_predictions.append(1 if combined_decision == "BLOCK" else 0)
+        rules_predictions.append(1 if rules_decision in {"VERIFY", "BLOCK"} else 0)
+        combined_predictions.append(1 if combined_decision in {"VERIFY", "BLOCK"} else 0)
         rules_times.append(rules_elapsed)
         combined_times.append(combined_elapsed)
         scenario_counts[kind] = scenario_counts.get(kind, 0) + 1
@@ -144,7 +144,7 @@ def run_synthetic_benchmark(repeats_per_scenario: int = 20) -> dict[str, Any]:
         "positive_cases": sum(labels),
         "negative_cases": len(labels) - sum(labels),
         "scenario_counts": scenario_counts,
-        "positive_prediction_definition": "BLOCK decision only; VERIFY is not counted as detected fraud in this strict comparison.",
+        "positive_prediction_definition": "Any non-APPROVE decision (VERIFY or BLOCK) counts as a detection alert.",
         "models": {
             "rules_only": _metrics(labels, rules_predictions, rules_times),
             "rules_plus_isolation_forest": _metrics(labels, combined_predictions, combined_times),
