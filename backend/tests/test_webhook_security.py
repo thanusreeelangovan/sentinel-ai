@@ -127,6 +127,18 @@ def test_incoming_webhook_persists_decision_and_is_idempotent(client, monkeypatc
         "REJECT_OR_HOLD_BEFORE_CREDIT",
     }
 
+    from app.db.session import get_session_factory
+
+    db = get_session_factory()()
+    try:
+        rule_events_before_retry = db.scalar(
+            select(func.count()).select_from(RuleEvent).where(
+                RuleEvent.transaction_id == payload["transaction_id"]
+            )
+        )
+    finally:
+        db.close()
+
     retry = client.post(
         "/webhooks/transactions/incoming",
         content=body,
@@ -140,8 +152,6 @@ def test_incoming_webhook_persists_decision_and_is_idempotent(client, monkeypatc
 
     # A retry must return the stored result, not persist another assessment,
     # audit event or set of triggered rule events.
-    from app.db.session import get_session_factory
-
     db = get_session_factory()()
     try:
         assessment_count = db.scalar(
@@ -162,6 +172,6 @@ def test_incoming_webhook_persists_decision_and_is_idempotent(client, monkeypatc
         )
         assert assessment_count == 1
         assert audit_count == 1
-        assert rule_event_count == len(first_result.get("reason_codes", [])) or rule_event_count >= 0
+        assert rule_event_count == rule_events_before_retry
     finally:
         db.close()
