@@ -2,6 +2,7 @@ import os
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.webhook_security import verify_webhook_signature
@@ -66,7 +67,29 @@ async def receive_incoming_transaction_event(
             provider_enforcement_required=True,
         )
 
-    evaluation = evaluate_transaction(transaction, db)
+    try:
+        evaluation = evaluate_transaction(transaction, db)
+    except IntegrityError:
+        # Two identical signed events can arrive concurrently and both pass the
+        # initial lookup. The unique transaction ID is the final idempotency guard.
+        db.rollback()
+        existing = db.scalar(
+            select(RiskAssessment).where(
+                RiskAssessment.transaction_id == transaction.transaction_id
+            )
+        )
+        if existing is None:
+            raise
+        return IncomingTransactionDecision(
+            transaction_id=transaction.transaction_id,
+            decision=existing.decision,
+            risk_score=float(existing.composite_score),
+            model_version=existing.model_version,
+            action=_provider_action(existing.decision),
+            duplicate=True,
+            provider_enforcement_required=True,
+        )
+
     return IncomingTransactionDecision(
         transaction_id=evaluation.transaction_id,
         decision=evaluation.decision,
