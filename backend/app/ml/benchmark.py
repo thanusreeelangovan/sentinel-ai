@@ -55,7 +55,8 @@ def _scenario(index: int, kind: str, rng: random.Random) -> tuple[Transaction, i
         },
     }
     label = 1 if fraud else 0
-    recent_5m_count = 5 if kind == "velocity_burst" else 0\n    return Transaction.model_validate(payload), label, kind, recent_5m_count
+    recent_5m_count = 5 if kind == "velocity_burst" else 0
+    return Transaction.model_validate(payload), label, kind, recent_5m_count
 
 
 def _metrics(labels: list[int], predictions: list[int], durations_ms: list[float]) -> dict[str, Any]:
