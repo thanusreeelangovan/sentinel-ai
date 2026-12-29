@@ -229,7 +229,7 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         ),
         model_version=anomaly.model_version,
         evaluated_at=datetime.now(timezone.utc).isoformat(),
-        latency_ms=max(1, round((perf_counter() - started) * 1000)),
+        latency_ms=1,  # Updated after persistence and commit below.
         signals=_build_signals(transaction, rules, risk.composite_score),
         risk_score=risk.composite_score,
         minimal_explanation=minimal.explanation,
@@ -238,4 +238,7 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
     )
     persist_evaluation(db, transaction, rules, anomaly, response)
     db.commit()
+    # Include feature scoring, explanation generation, persistence and commit.
+    # HTTP/network overhead is measured separately by the caller.
+    response.latency_ms = max(1, round((perf_counter() - started) * 1000))
     return response
