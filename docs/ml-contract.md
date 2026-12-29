@@ -52,3 +52,17 @@ These values are ablation-based model contributions. They should not be describe
 ## Current Limitations
 
 The model is a hackathon prototype trained from repository baseline data. It has not been validated against production UPI traffic, independently benchmarked for fraud recall or false-positive rate, or calibrated for regulated deployment. Performance claims should therefore use measured prototype results only.
+
+## Synthetic Detection Benchmark
+
+Run from the backend directory:
+
+```bash
+python -m scripts.evaluate_ml
+```
+
+The deterministic benchmark compares a rules-only score with the same rule signals plus Isolation Forest. It includes routine legitimate payments, a large first-time payment to a new payee, and several authored fraud-pattern scenarios. It reports precision, recall, F1, false-positive rate/counts, and in-process mean/p95 scoring latency for both paths.
+
+**These are synthetic regression metrics, not real-world fraud accuracy.** The labels are assigned by scenario authors, not by bank investigations or confirmed chargebacks. The timing excludes HTTP, database, network and cold-start model training. Do not present it as end-to-end payment authorization latency.
+
+Interpretation rule for interviews: report the measured delta between the two columns. If Isolation Forest barely improves recall or increases false positives, say that plainly. The model is an additional signal, not proof that ML improves detection.
