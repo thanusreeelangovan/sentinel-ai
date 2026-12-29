@@ -1,22 +1,22 @@
-"""Regression checks for the deterministic synthetic ML benchmark."""
+"""Regression checks for the deterministic synthetic comparison benchmark."""
 
 from __future__ import annotations
 
 from app.ml.benchmark import run_synthetic_benchmark
 
 
-def test_synthetic_benchmark_is_balanced_and_reports_bounded_metrics() -> None:
-    report = run_synthetic_benchmark(sample_count_per_class=5)
+def test_synthetic_benchmark_compares_rules_and_model_with_legitimate_edge_case() -> None:
+    report = run_synthetic_benchmark(repeats_per_scenario=2)
 
-    assert report["dataset_type"] == "synthetic_controlled_scenarios"
+    assert report["dataset_type"] == "synthetic_labelled_scenarios"
     assert report["sample_count"] == 10
-    assert report["positive_cases"] == 5
-    assert report["negative_cases"] == 5
-    assert report["decision_threshold"] == 70.0
+    assert report["positive_cases"] == 6
+    assert report["negative_cases"] == 4
+    assert report["scenario_counts"]["legitimate_large_first_payment"] == 2
 
-    for metric in report["metrics"].values():
-        assert 0.0 <= metric <= 1.0
-
-    matrix = report["confusion_matrix"]
-    assert sum(matrix.values()) == report["sample_count"]
-    assert len(report["limitations"]) >= 3
+    assert set(report["models"]) == {"rules_only", "rules_plus_isolation_forest"}
+    for model_metrics in report["models"].values():
+        for metric in ("precision", "recall", "f1", "false_positive_rate"):
+            assert 0.0 <= model_metrics[metric] <= 1.0
+        assert model_metrics["latency_ms"]["mean"] >= 0.0
+        assert model_metrics["latency_ms"]["p95"] >= 0.0
