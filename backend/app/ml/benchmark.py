@@ -1,111 +1,159 @@
-"""Deterministic synthetic benchmark for the Isolation Forest anomaly scorer.
+"""Deterministic synthetic comparison of rules-only and rules-plus-Isolation-Forest.
 
-The generated labels represent controlled test patterns, not confirmed fraud.
-Metrics from this benchmark must never be presented as production fraud accuracy.
+Labels describe authored scenarios, not confirmed fraud. Metrics are regression
+measurements on synthetic data and must never be presented as production accuracy.
 """
-
 from __future__ import annotations
 
 import random
-from datetime import datetime, timezone
+from statistics import mean
+from time import perf_counter
 from typing import Any
 
-from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score
 
 from app.ml.iforest import IsolationForestService
+from app.risk.decision import decide
+from app.risk.engine import RiskSignals, calculate_risk
+from app.rules.engine import evaluate_rules
+from app.rules.state import reset_rule_state
 from app.schemas.transaction import Transaction
 
-BENCHMARK_VERSION = "synthetic_scenarios_v1"
-RISK_THRESHOLD = 70.0
+BENCHMARK_VERSION = "synthetic_scenarios_v2"
+BLOCK_THRESHOLD = 70.0
 
 
-def _make_transaction(index: int, anomalous: bool, rng: random.Random) -> Transaction:
-    if anomalous:
-        amount = rng.uniform(25_000.0, 90_000.0)
-        hour = rng.choice([0, 1, 2, 3, 4])
-        account_age_days = rng.randint(1, 30)
-        previous_count = rng.randint(0, 5)
-        device_type = "web"
-        receiver_type = "user"
-        location = None
-    else:
-        amount = rng.uniform(250.0, 3_500.0)
-        hour = rng.randint(9, 18)
-        account_age_days = rng.randint(90, 500)
-        previous_count = rng.randint(20, 200)
-        device_type = rng.choice(["android", "ios"])
-        receiver_type = rng.choice(["merchant", "user"])
-        location = {
-            "latitude": 12.95 + rng.uniform(-0.03, 0.03),
-            "longitude": 77.58 + rng.uniform(-0.03, 0.03),
-        }
-
+def _scenario(index: int, kind: str, rng: random.Random) -> tuple[Transaction, int, str]:
+    """Return a labelled scenario. 1 means fraud-pattern; 0 means legitimate."""
+    legitimate_large = kind == "legitimate_large_first_payment"
+    fraud = kind in {"night_new_receiver_device", "emulator_new_receiver", "velocity_like"}
+    amount = (
+        rng.uniform(55_000, 95_000) if legitimate_large
+        else rng.uniform(25_000, 90_000) if fraud
+        else rng.uniform(250, 4_000)
+    )
+    hour = 14 if legitimate_large or not fraud else rng.choice([0, 1, 2, 3, 4])
+    receiver_type = "new_receiver" if kind in {"night_new_receiver_device", "emulator_new_receiver"} else "merchant"
+    device_type = "android_emulator" if kind == "emulator_new_receiver" else "android"
+    previous_count = 35 if legitimate_large else 2 if fraud else 80
+    device_id = f"DEV_{index:04d}" if device_type == "android" else f"EMU_{index:04d}"
     payload: dict[str, Any] = {
-        "transaction_id": f"BENCH_{'ANOM' if anomalous else 'NORM'}_{index:04d}",
-        "user_id": f"BENCH_USER_{index:04d}",
+        "transaction_id": f"SYNTH_{kind}_{index:04d}",
+        "user_id": f"SYNTH_USER_{kind}_{index:04d}",
         "amount": round(amount, 2),
         "currency": "INR",
-        "receiver_id": f"BENCH_RECEIVER_{index:04d}",
+        "receiver_id": f"REC_{kind}_{index:04d}",
         "receiver_type": receiver_type,
-        "timestamp": datetime(
-            2026, 4, 1, hour, rng.randint(0, 59), tzinfo=timezone.utc
-        ).isoformat(),
-        "device_id": f"BENCH_DEVICE_{index:04d}",
+        "timestamp": f"2026-12-01T{hour:02d}:15:00+05:30",
+        "device_id": device_id,
         "device_type": device_type,
-        "location": location,
+        "location": {"latitude": 12.9716, "longitude": 77.5946},
         "user_context": {
-            "account_age_days": account_age_days,
+            "account_age_days": 240 if not fraud else 12,
             "previous_transaction_count": previous_count,
             "usual_transaction_range": {"min": 100.0, "max": 5_000.0},
         },
     }
-    return Transaction.model_validate(payload)
+    label = 1 if fraud else 0
+    return Transaction.model_validate(payload), label, kind
 
 
-def run_synthetic_benchmark(sample_count_per_class: int = 50) -> dict[str, Any]:
-    """Evaluate the fitted model against balanced, deterministic synthetic cases."""
-
-    if sample_count_per_class < 2:
-        raise ValueError("sample_count_per_class must be at least 2")
-
-    rng = random.Random(20261223)
-    model = IsolationForestService()
-    labels: list[int] = []
-    scores: list[float] = []
-
-    for index in range(sample_count_per_class):
-        for anomalous, label in ((False, 0), (True, 1)):
-            transaction = _make_transaction(index, anomalous, rng)
-            score = float(model.score(transaction).anomaly_score)
-            labels.append(label)
-            scores.append(score)
-
-    predictions = [1 if score >= RISK_THRESHOLD else 0 for score in scores]
+def _metrics(labels: list[int], predictions: list[int], durations_ms: list[float]) -> dict[str, Any]:
     tn, fp, fn, tp = (int(value) for value in confusion_matrix(labels, predictions, labels=[0, 1]).ravel())
+    ordered = sorted(durations_ms)
+    p95 = ordered[min(len(ordered) - 1, int(0.95 * len(ordered)))]
+    return {
+        "precision": round(float(precision_score(labels, predictions, zero_division=0)), 4),
+        "recall": round(float(recall_score(labels, predictions, zero_division=0)), 4),
+        "f1": round(float(f1_score(labels, predictions, zero_division=0)), 4),
+        "false_positive_rate": round(fp / max(fp + tn, 1), 4),
+        "false_positives": fp,
+        "true_negatives": tn,
+        "false_negatives": fn,
+        "true_positives": tp,
+        "latency_ms": {
+            "mean": round(mean(durations_ms), 3),
+            "p95": round(p95, 3),
+            "scope": "in_process_scoring_only; excludes HTTP, database and network",
+        },
+    }
+
+
+def run_synthetic_benchmark(repeats_per_scenario: int = 20) -> dict[str, Any]:
+    """Compare rules-only and combined scoring on balanced authored scenarios."""
+    if repeats_per_scenario < 2:
+        raise ValueError("repeats_per_scenario must be at least 2")
+
+    rng = random.Random(20261229)
+    model = IsolationForestService()  # cold-start training is intentionally excluded
+    scenarios = (
+        "routine_legitimate",
+        "legitimate_large_first_payment",
+        "night_new_receiver_device",
+        "emulator_new_receiver",
+        "velocity_like",
+    )
+    rows = [
+        _scenario(index, kind, rng)
+        for index in range(repeats_per_scenario)
+        for kind in scenarios
+    ]
+    labels: list[int] = []
+    rules_predictions: list[int] = []
+    combined_predictions: list[int] = []
+    rules_times: list[float] = []
+    combined_times: list[float] = []
+    scenario_counts: dict[str, int] = {}
+
+    for transaction, label, kind in rows:
+        reset_rule_state()
+        started = perf_counter()
+        rules = evaluate_rules(transaction)
+        rules_risk = calculate_risk(RiskSignals(
+            anomaly=0.0,
+            velocity=rules.velocity_score,
+            receiver=rules.receiver_score,
+            behavioral=rules.behavioral_score,
+        ))
+        rules_decision = decide(rules_risk.composite_score)
+        rules_elapsed = (perf_counter() - started) * 1000
+
+        started = perf_counter()
+        anomaly = model.score(transaction)
+        combined_risk = calculate_risk(RiskSignals(
+            anomaly=anomaly.anomaly_score,
+            velocity=rules.velocity_score,
+            receiver=rules.receiver_score,
+            behavioral=rules.behavioral_score,
+        ))
+        combined_decision = decide(combined_risk.composite_score)
+        combined_elapsed = (perf_counter() - started) * 1000
+
+        labels.append(label)
+        rules_predictions.append(1 if rules_decision == "BLOCK" else 0)
+        combined_predictions.append(1 if combined_decision == "BLOCK" else 0)
+        rules_times.append(rules_elapsed)
+        combined_times.append(combined_elapsed)
+        scenario_counts[kind] = scenario_counts.get(kind, 0) + 1
 
     return {
         "benchmark": BENCHMARK_VERSION,
-        "model_version": model.model_version,
-        "dataset_type": "synthetic_controlled_scenarios",
+        "dataset_type": "synthetic_labelled_scenarios",
+        "label_definition": "Authored fraud-pattern scenarios are positive; authored legitimate scenarios, including large first-time payments, are negative.",
         "sample_count": len(labels),
         "positive_cases": sum(labels),
         "negative_cases": len(labels) - sum(labels),
-        "decision_threshold": RISK_THRESHOLD,
-        "metrics": {
-            "precision": round(float(precision_score(labels, predictions, zero_division=0)), 4),
-            "recall": round(float(recall_score(labels, predictions, zero_division=0)), 4),
-            "f1": round(float(f1_score(labels, predictions, zero_division=0)), 4),
-            "roc_auc": round(float(roc_auc_score(labels, scores)), 4),
-        },
-        "confusion_matrix": {
-            "true_negative": tn,
-            "false_positive": fp,
-            "false_negative": fn,
-            "true_positive": tp,
+        "scenario_counts": scenario_counts,
+        "positive_prediction_definition": "BLOCK decision only; VERIFY is not counted as detected fraud in this strict comparison.",
+        "models": {
+            "rules_only": _metrics(labels, rules_predictions, rules_times),
+            "rules_plus_isolation_forest": _metrics(labels, combined_predictions, combined_times),
         },
         "limitations": [
-            "Labels are generated from predefined synthetic patterns.",
+            "Synthetic scenario labels are not confirmed fraud outcomes.",
+            "The benchmark is deterministic and intentionally small.",
+            "Scoring latency excludes HTTP, database, cold-start training and network time.",
+            "A BLOCK-only metric is strict; VERIFY cases are not counted as true positives.",
             "This benchmark does not estimate performance on real UPI traffic.",
-            "Results are useful for regression checks, not production fraud claims.",
         ],
     }
