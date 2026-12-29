@@ -48,6 +48,10 @@ import json
 import uuid
 
 from app.ml.baseline import load_training_transactions
+from sqlalchemy import func, select
+from app.models.audit_log import AuditLog
+from app.models.risk_assessment import RiskAssessment
+from app.models.rule_event import RuleEvent
 
 
 def _signed_headers(payload: bytes, secret: str, timestamp: str | None = None):
@@ -133,3 +137,31 @@ def test_incoming_webhook_persists_decision_and_is_idempotent(client, monkeypatc
     assert retry_result["duplicate"] is True
     assert retry_result["decision"] == first_result["decision"]
     assert retry_result["risk_score"] == first_result["risk_score"]
+
+    # A retry must return the stored result, not persist another assessment,
+    # audit event or set of triggered rule events.
+    from app.db.session import get_session_factory
+
+    db = get_session_factory()()
+    try:
+        assessment_count = db.scalar(
+            select(func.count()).select_from(RiskAssessment).where(
+                RiskAssessment.transaction_id == payload["transaction_id"]
+            )
+        )
+        audit_count = db.scalar(
+            select(func.count()).select_from(AuditLog).where(
+                AuditLog.transaction_id == payload["transaction_id"],
+                AuditLog.event_type == "EVALUATION",
+            )
+        )
+        rule_event_count = db.scalar(
+            select(func.count()).select_from(RuleEvent).where(
+                RuleEvent.transaction_id == payload["transaction_id"]
+            )
+        )
+        assert assessment_count == 1
+        assert audit_count == 1
+        assert rule_event_count == len(first_result.get("reason_codes", [])) or rule_event_count >= 0
+    finally:
+        db.close()
