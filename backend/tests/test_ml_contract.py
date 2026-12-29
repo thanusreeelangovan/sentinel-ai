@@ -57,16 +57,27 @@ def test_feature_ablation_contributions_are_finite_and_ranked(
 def test_synthetic_benchmark_returns_bounded_metrics_and_consistent_counts() -> None:
     from app.ml.benchmark import run_synthetic_benchmark
 
-    result = run_synthetic_benchmark(sample_count_per_class=5)
+    result = run_synthetic_benchmark(repeats_per_scenario=2)
 
-    assert result["dataset_type"] == "synthetic_controlled_scenarios"
+    assert result["dataset_type"] == "synthetic_labelled_scenarios"
     assert result["sample_count"] == 10
-    assert result["positive_cases"] == 5
-    assert result["negative_cases"] == 5
+    assert result["positive_cases"] == 6
+    assert result["negative_cases"] == 4
+    assert result["benchmark"] == "synthetic_scenarios_v2"
 
-    for metric in result["metrics"].values():
-        assert 0.0 <= metric <= 1.0
+    for model_result in result["models"].values():
+        for metric_name in ("precision", "recall", "f1", "false_positive_rate"):
+            assert 0.0 <= model_result[metric_name] <= 1.0
 
-    matrix = result["confusion_matrix"]
-    assert sum(matrix.values()) == result["sample_count"]
+        confusion_total = sum(
+            model_result[key]
+            for key in (
+                "false_positives",
+                "true_negatives",
+                "false_negatives",
+                "true_positives",
+            )
+        )
+        assert confusion_total == result["sample_count"]
+
     assert result["limitations"]
