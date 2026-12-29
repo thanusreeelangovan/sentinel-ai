@@ -179,3 +179,16 @@ Both Render services are connected to this repository's `main` branch and curren
 The backend exposes `/version`, which returns Render's `RENDER_GIT_COMMIT` value (or `local` during local development). After a deployment, compare that SHA with the intended GitHub commit. `/health` is a liveness endpoint and `/version` identifies the deployed revision.
 
 The current setup uses Render's Git integration for continuous deployment; no Render API key or deploy-hook secret is stored in GitHub Actions. Keep the GitHub Actions checks passing and verify both Render deploys are live before treating a release as complete.
+
+
+## Frontend error monitoring
+
+The React frontend uses [Sentry](https://sentry.io/) for browser error monitoring and low-volume performance tracing.
+
+- SDK: `@sentry/react` (10.42.0).
+- The project DSN is a public browser identifier. It is configured as a fallback in `frontend/src/instrument.ts`; `VITE_SENTRY_DSN` can override it per environment.
+- Tracing samples 10% of transactions. Session Replay is deliberately disabled because the prototype contains payment-like screens and user-entered values.
+- `sendDefaultPii` is disabled. Request bodies, headers, cookies, query strings, user identity, and console breadcrumbs are removed before events are sent.
+- React rendering errors are caught by a Sentry ErrorBoundary and show a generic recovery screen.
+
+Do not add UPI PINs, OTPs, real payment credentials, full transaction payloads, or personal financial information to Sentry logs or error messages. The DSN is not an authentication secret, but it should still be managed through deployment configuration where practical.
