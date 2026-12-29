@@ -23,10 +23,10 @@ BENCHMARK_VERSION = "synthetic_scenarios_v2"
 BLOCK_THRESHOLD = 70.0
 
 
-def _scenario(index: int, kind: str, rng: random.Random) -> tuple[Transaction, int, str]:
+def _scenario(index: int, kind: str, rng: random.Random) -> tuple[Transaction, int, str, int]:
     """Return a labelled scenario. 1 means fraud-pattern; 0 means legitimate."""
     legitimate_large = kind == "legitimate_large_first_payment"
-    fraud = kind in {"night_new_receiver_device", "emulator_new_receiver", "velocity_like"}
+    fraud = kind in {"night_new_receiver_device", "emulator_new_receiver", "velocity_burst"}
     amount = (
         rng.uniform(55_000, 95_000) if legitimate_large
         else rng.uniform(25_000, 90_000) if fraud
@@ -55,7 +55,7 @@ def _scenario(index: int, kind: str, rng: random.Random) -> tuple[Transaction, i
         },
     }
     label = 1 if fraud else 0
-    return Transaction.model_validate(payload), label, kind
+    recent_5m_count = 5 if kind == "velocity_burst" else 0\n    return Transaction.model_validate(payload), label, kind, recent_5m_count
 
 
 def _metrics(labels: list[int], predictions: list[int], durations_ms: list[float]) -> dict[str, Any]:
@@ -91,7 +91,7 @@ def run_synthetic_benchmark(repeats_per_scenario: int = 20) -> dict[str, Any]:
         "legitimate_large_first_payment",
         "night_new_receiver_device",
         "emulator_new_receiver",
-        "velocity_like",
+        "velocity_burst",
     )
     rows = [
         _scenario(index, kind, rng)
@@ -105,10 +105,10 @@ def run_synthetic_benchmark(repeats_per_scenario: int = 20) -> dict[str, Any]:
     combined_times: list[float] = []
     scenario_counts: dict[str, int] = {}
 
-    for transaction, label, kind in rows:
+    for transaction, label, kind, recent_5m_count in rows:
         reset_rule_state()
         started = perf_counter()
-        rules = evaluate_rules(transaction)
+        rules = evaluate_rules(transaction, recent_5m_count=recent_5m_count)
         rules_risk = calculate_risk(RiskSignals(
             anomaly=0.0,
             velocity=rules.velocity_score,
