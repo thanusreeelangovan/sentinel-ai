@@ -221,7 +221,7 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         risk_score=risk.composite_score,
         transaction_id=transaction.transaction_id,
     )
-    risk_level = "HIGH" if (account_takeover or high_confidence_pattern) else _risk_level(risk.composite_score)
+    risk_level = "HIGH" if (confirmed_fraud_receiver or account_takeover or high_confidence_pattern) else _risk_level(risk.composite_score)
     feature_contributions = get_iforest_service().feature_contributions(transaction)
     explanation = generate_smartphone_explanation(
         risk_level=risk_level,
