@@ -148,7 +148,7 @@ const InsightsPage: React.FC = () => {
     window.addEventListener('sentinel-activity-updated', refresh);
     return () => { window.removeEventListener('storage', refresh); window.removeEventListener('sentinel-activity-updated', refresh); };
   }, []);
-  const outgoing=records.filter(record=>record.direction!=='CREDIT' && (record.status==='Payment processed' || record.status==='Flagged for review'));
+  const outgoing=records.filter(record=>record.direction!=='CREDIT' && record.status==='Payment processed');
   const incoming=records.filter(record=>record.direction==='CREDIT' && record.status==='Payment processed');
   const total=outgoing.reduce((sum,item)=>sum+item.amount,0);
   const incomingTotal=incoming.reduce((sum,item)=>sum+item.amount,0);
