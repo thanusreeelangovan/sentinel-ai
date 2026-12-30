@@ -11,7 +11,9 @@ The product is organized around a consumer financial workspace: Home, Activity, 
 - **Account takeover policy:** a dedicated hard-block policy can override the weighted risk threshold when transaction context indicates a likely account takeover.
 - **Rolling velocity:** evaluate transaction bursts using persisted activity in rolling 5-minute and 30-minute windows.
 - **Recipient protection:** identify unfamiliar recipients, report suspicious receivers, and maintain blocked receiver records.
-- **Financial insights:** organize payment activity into useful spending categories and trends.
+- **Financial insights:** combine spending categories with security metrics such as blocked attempts, step-up checks, unfamiliar recipients and customer-submitted reports.
+- **Post-payment fraud reporting:** customers can report a completed payment with a reason; reports enter a persistent auditor review queue.
+- **Auditor console:** a separate auditor entry point supports pending case review, confirmed-fraud decisions, legitimate outcomes and escalation.
 - **Privacy-aware architecture:** document consent, identity, ownership, data minimization and provider integration requirements before connecting real financial data.
 
 ## Risk evaluation
@@ -192,3 +194,12 @@ The React frontend uses [Sentry](https://sentry.io/) for browser error monitorin
 - React rendering errors are caught by a Sentry ErrorBoundary and show a generic recovery screen.
 
 Do not add UPI PINs, OTPs, real payment credentials, full transaction payloads, or personal financial information to Sentry logs or error messages. The DSN is not an authentication secret, but it should still be managed through deployment configuration where practical.
+
+
+## Customer fraud reports and auditor review
+
+Customers can report a completed outgoing payment from **Activity**. The report reason is stored with the transaction's existing audit record and is visible in the separate **Auditor portal**. Auditors can mark a report as confirmed fraud, legitimate, or escalated. A customer report is an allegation and does not automatically reverse a payment or blacklist a receiver.
+
+Configure the backend environment variable `SENTINEL_AUDITOR_KEY` with a strong random secret before using the auditor console. The auditor sign-in sends this key to the backend over the configured HTTPS API. If the variable is not configured, auditor endpoints remain unavailable.
+
+**Prototype security limitation:** this shared-key auditor gate is suitable only for a controlled demonstration. Production use requires individual auditor identities, MFA, short-lived sessions, role-based authorization, immutable reviewer audit trails and ownership enforcement based on verified customer authentication. The current customer simulator still uses synthetic identities and sample activity.
