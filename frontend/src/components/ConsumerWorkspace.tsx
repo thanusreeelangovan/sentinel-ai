@@ -107,7 +107,6 @@ const ActivityPage: React.FC = () => {
   const [records,setRecords] = useState<PaymentRecord[]>(loadActivityRecords);
   const [reportStatuses,setReportStatuses] = useState<Record<string, {status:string; notes:string; reportedAt?:string|null; reviewedAt?:string|null}>>({});
   useEffect(() => {
-    const ids = (() => { try { return JSON.parse(localStorage.getItem('sentinel_reported_transactions') || '[]') as string[]; } catch { return []; } })();
     let active = true;
     const refreshReports = () => {
       const currentIds = (() => { try { return JSON.parse(localStorage.getItem('sentinel_reported_transactions') || '[]') as string[]; } catch { return []; } })();
