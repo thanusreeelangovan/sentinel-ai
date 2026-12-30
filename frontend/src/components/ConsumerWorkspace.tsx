@@ -83,6 +83,7 @@ const FraudReportPanel: React.FC<{records: PaymentRecord[]}> = ({records}) => {
       const next=[...reported,record.transactionId];
       setReported(next);
       localStorage.setItem('sentinel_reported_transactions',JSON.stringify(next));
+      window.dispatchEvent(new Event('sentinel-report-updated'));
     }
     setBusy(null);
   };
@@ -108,18 +109,23 @@ const ActivityPage: React.FC = () => {
   useEffect(() => {
     const ids = (() => { try { return JSON.parse(localStorage.getItem('sentinel_reported_transactions') || '[]') as string[]; } catch { return []; } })();
     let active = true;
-    Promise.all(ids.map(async id => {
-      try {
-        const status = await fetchTransactionReportStatus(id);
-        return [id, {status:status.review_status, notes:status.review_notes, reportedAt:status.reported_at, reviewedAt:status.reviewed_at}] as const;
-      } catch { return null; }
-    })).then(results => {
-      if (!active) return;
-      const next: Record<string, {status:string; notes:string; reportedAt?:string|null; reviewedAt?:string|null}> = {};
-      results.forEach(item => { if (item) next[item[0]] = item[1]; });
-      setReportStatuses(next);
-    });
-    return () => { active = false; };
+    const refreshReports = () => {
+      const currentIds = (() => { try { return JSON.parse(localStorage.getItem('sentinel_reported_transactions') || '[]') as string[]; } catch { return []; } })();
+      Promise.all(currentIds.map(async id => {
+        try {
+          const status = await fetchTransactionReportStatus(id);
+          return [id, {status:status.review_status, notes:status.review_notes, reportedAt:status.reported_at, reviewedAt:status.reviewed_at}] as const;
+        } catch { return null; }
+      })).then(results => {
+        if (!active) return;
+        const next: Record<string, {status:string; notes:string; reportedAt?:string|null; reviewedAt?:string|null}> = {};
+        results.forEach(item => { if (item) next[item[0]] = item[1]; });
+        setReportStatuses(next);
+      });
+    };
+    refreshReports();
+    window.addEventListener('sentinel-report-updated', refreshReports);
+    return () => { active = false; window.removeEventListener('sentinel-report-updated', refreshReports); };
   }, [records]);
   useEffect(() => {
     const refresh = () => setRecords(loadActivityRecords());
