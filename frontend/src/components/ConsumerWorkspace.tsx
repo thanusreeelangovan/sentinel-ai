@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_ACCOUNT, INITIAL_RECENT_ACTIVITY } from '../data/mockData';
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock3, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
 import { PaymentRecord, SharedTransaction } from '../types/sentinel';
 import { DEFAULT_BACKEND_URL, evaluateTransactionWithBackend, reportCompletedTransaction } from '../services/apiClient';
 
@@ -127,14 +127,12 @@ const InsightsPage: React.FC = () => {
   }, []);
   const outgoing=records.filter(record=>record.direction!=='CREDIT' && (record.status==='Payment processed' || record.status==='Flagged for review'));
   const incoming=records.filter(record=>record.direction==='CREDIT' && record.status==='Payment processed');
-  const completed=outgoing.filter(record=>record.status==='Payment processed');
   const total=outgoing.reduce((sum,item)=>sum+item.amount,0);
   const incomingTotal=incoming.reduce((sum,item)=>sum+item.amount,0);
   const reviewed=records.filter(record=>record.status==='Flagged for review').length;
-  const blocked=records.filter(record=>record.status==='Blocked').length;
   const highRisk=records.filter(record=>record.decision==='BLOCK').length;
   const mediumRisk=records.filter(record=>record.decision==='VERIFY').length;
-  const reported=records.filter(record=>record.reported).length;
+  const reported=(()=>{try{return (JSON.parse(localStorage.getItem('sentinel_reported_transactions')||'[]') as string[]).length;}catch{return 0;}})();
   const newRecipients=outgoing.filter(record=>record.riskReasons?.includes('NEW_RECEIVER')).length;
   const groups=new Map<string,number>();
   outgoing.forEach(record=>groups.set(categoryFor(record),(groups.get(categoryFor(record))||0)+record.amount));
