@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.audit_log import AuditLog
-from app.models.transaction import Transaction as TransactionModel
+from app.models.transaction import TransactionRecord
 
 router = APIRouter(prefix="/auditor", tags=["Auditor review"])
 
@@ -43,7 +43,7 @@ def list_reported_transactions(db: Session = Depends(get_db)):
     ).all()
     results = []
     for row in rows:
-        transaction = db.get(TransactionModel, row.transaction_id)
+        transaction = db.scalar(select(TransactionRecord).where(TransactionRecord.transaction_id == row.transaction_id))
         details = row.details or {}
         results.append({
             "report_id": str(row.id),
