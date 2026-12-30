@@ -38,7 +38,7 @@ def count_reports(db: Session, transaction_id: str) -> int:
     )
 
 
-def report_transaction(db: Session, transaction_id: str) -> TransactionReportResponse | None:
+def report_transaction(db: Session, transaction_id: str, reason: str = "User suspects this payment may be fraudulent.") -> TransactionReportResponse | None:
     record = get_transaction(db, transaction_id)
     if record is None:
         return None
@@ -59,6 +59,8 @@ def report_transaction(db: Session, transaction_id: str) -> TransactionReportRes
             details={
                 "reported": True,
                 "source": "user_report",
+                "reason": reason[:500],
+                "review_status": "PENDING",
             },
         )
     )
