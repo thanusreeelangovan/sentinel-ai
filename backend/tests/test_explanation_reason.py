@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
+from uuid import uuid4
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -30,6 +32,7 @@ from app.schemas.evaluate import EvaluateResponse, EvaluationSignals, RiskBreakd
 from app.schemas.reads import TransactionRead
 from app.schemas.transaction import Transaction
 from app.services.evaluate import evaluate_transaction
+from app.models.audit_log import AuditLog
 
 from fastapi.testclient import TestClient
 
@@ -284,3 +287,30 @@ def test_live_evaluate_pipeline_explanations() -> None:
         ids = {item["transaction_id"] for item in listed.json()}
         assert "TXN_EXPLAIN_NORMAL" in ids
         assert "TXN_EXPLAIN_HIGH" in ids
+
+
+def test_auditor_confirmed_receiver_is_blocked_on_future_evaluation() -> None:
+    init_db()
+    reset_rule_state()
+    db = get_session_factory()()
+    transaction_id = "TXN_CONFIRMED_SOURCE_" + uuid4().hex
+    future_id = "TXN_CONFIRMED_FUTURE_" + uuid4().hex
+    try:
+        source = Transaction.model_validate({**NORMAL, "transaction_id": transaction_id})
+        evaluate_transaction(source, db)
+        db.add(AuditLog(
+            transaction_id=transaction_id,
+            event_type="REPORT",
+            decision="APPROVE",
+            risk_score=Decimal("12"),
+            details={"review_status": "CONFIRMED_FRAUD", "reason": "Auditor verified fraud"},
+        ))
+        db.commit()
+        future = Transaction.model_validate({**NORMAL, "transaction_id": future_id})
+        result = evaluate_transaction(future, db)
+        assert result.decision == "BLOCK"
+        assert result.risk_level == "HIGH"
+        assert "CONFIRMED_FRAUD_RECEIVER" in result.reason_codes
+        assert result.policy_applied == "POLICY_CONFIRMED_FRAUD_RECEIVER_BLOCK"
+    finally:
+        db.close()
