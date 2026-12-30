@@ -257,3 +257,21 @@ export async function unblockReceiver(
     throw new Error(`Unblock receiver returned HTTP ${response.status}`);
   }
 }
+
+
+export interface TransactionFraudReportResult { ok: boolean; message: string; }
+export async function reportCompletedTransaction(transactionId: string, reason: string): Promise<TransactionFraudReportResult> {
+  const base = DEFAULT_API_BASE_URL;
+  try {
+    const response = await fetch(`${base}/transactions/${encodeURIComponent(transactionId)}/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, message: String(data.detail || `Report failed (HTTP ${response.status}).`) };
+    return { ok: true, message: String(data.message || 'Report submitted for auditor review.') };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : 'Unable to submit report.' };
+  }
+}
