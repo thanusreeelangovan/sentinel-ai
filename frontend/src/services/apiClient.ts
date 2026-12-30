@@ -275,3 +275,20 @@ export async function reportCompletedTransaction(transactionId: string, reason: 
     return { ok: false, message: error instanceof Error ? error.message : 'Unable to submit report.' };
   }
 }
+
+export interface TransactionReportStatus {
+  transaction_id: string;
+  review_status: 'PENDING' | 'CONFIRMED_FRAUD' | 'LEGITIMATE' | 'ESCALATED' | string;
+  reason: string;
+  review_notes: string;
+  reported_at?: string | null;
+  reviewed_at?: string | null;
+}
+export async function fetchTransactionReportStatus(transactionId: string): Promise<TransactionReportStatus> {
+  const response = await fetch(`${DEFAULT_API_BASE_URL}/transactions/${encodeURIComponent(transactionId)}/report`, {
+    headers: { Accept: 'application/json' },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(data.detail || `Report status returned HTTP ${response.status}.`));
+  return data as TransactionReportStatus;
+}
