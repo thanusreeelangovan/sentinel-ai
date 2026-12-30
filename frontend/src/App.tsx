@@ -46,9 +46,9 @@ export const App: React.FC = () => {
   if(auditorMode) return <AuditorPortal onExit={()=>setAuditorMode(false)}/>;
   const renderPayment=()=> <div className="space-y-5"><div className="flex justify-center"><PhoneSimulator transactionPin={DEMO_UPI_PIN} transaction={transaction} setTransaction={setTransaction} assessment={assessment} evaluationError={backendError} onExecuteTransaction={handleExecuteTransaction} onReset={handleReset} isProcessing={isProcessing} pipelineStep={pipelineStep} onLogEvent={handleLogEvent}/></div>{assessment && <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5"><div className="mb-3"><h2 className="text-lg font-bold">Payment risk assessment</h2><p className="text-xs text-zinc-500 mt-1">Signals and decision details for this payment.</p></div><RiskInspector assessment={assessment} transaction={transaction} isRealBackend={isRealBackend} backendError={backendError}/></section>}</div>;
   return <div className="min-h-screen" style={{backgroundColor:'var(--bg-app)',color:'var(--text-primary)'}}><Header/>
-    <div className="lg:hidden sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur">
+    <div className="lg:hidden border-b border-zinc-800 bg-zinc-950/70">
       <div className="mx-auto flex max-w-[1500px] items-center justify-between px-4 py-3">
-        <div><p className="text-sm font-bold tracking-wide text-white">SentinelAI</p><p className="text-[10px] text-zinc-500">Your financial safety hub</p></div>
+        <div><p className="text-sm font-semibold text-white">{navigation.find(item=>item.id===page)?.label || "SentinelAI"}</p><p className="text-[10px] text-zinc-500">Your financial safety hub</p></div>
         <button type="button" aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={()=>setMobileMenuOpen(true)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-100"><Menu size={21}/></button>
       </div>
     </div>
