@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.ml.iforest import get_iforest_service, score_anomaly
 from app.models.transaction import TransactionRecord
+from app.models.audit_log import AuditLog
 from app.risk.decision import decide
 from app.risk.engine import RiskSignals, calculate_risk
 from app.risk.thresholds import APPROVE_MAX_SCORE, VERIFY_MAX_SCORE
@@ -158,24 +159,39 @@ def _recent_transaction_counts(transaction: Transaction, db: Session) -> tuple[i
     return int(count_5m or 0), int(count_30m or 0)
 
 
+
+def _is_confirmed_fraud_receiver(db: Session, receiver_id: str) -> bool:
+    """Return true only when an auditor has confirmed a report for this receiver."""
+    rows = db.execute(
+        select(AuditLog, TransactionRecord.receiver_id)
+        .join(TransactionRecord, TransactionRecord.transaction_id == AuditLog.transaction_id)
+        .where(AuditLog.event_type == "REPORT", TransactionRecord.receiver_id == receiver_id)
+    ).all()
+    return any((row.details or {}).get("review_status") == "CONFIRMED_FRAUD" for row, _ in rows)
+
 def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateResponse:
     started = perf_counter()
     recent_5m_count, recent_30m_count = _recent_transaction_counts(transaction, db)
     rules = evaluate_rules(transaction, recent_5m_count, recent_30m_count)
     anomaly = score_anomaly(transaction)
+    confirmed_fraud_receiver = _is_confirmed_fraud_receiver(db, transaction.receiver_id)
     signals = RiskSignals(
         anomaly=anomaly.anomaly_score,
         velocity=rules.velocity_score,
-        receiver=rules.receiver_score,
+        receiver=100.0 if confirmed_fraud_receiver else rules.receiver_score,
         behavioral=rules.behavioral_score,
     )
     risk = calculate_risk(signals)
     reason_codes = list(rules.rules_triggered)
+    if confirmed_fraud_receiver:
+        reason_codes.insert(0, "CONFIRMED_FRAUD_RECEIVER")
     if anomaly.anomaly_score >= HIGH_ANOMALY_THRESHOLD:
         reason_codes.insert(0, "HIGH_ANOMALY")
     account_takeover = _is_account_takeover_pattern(transaction, reason_codes)
     high_confidence_pattern = _is_high_confidence_payment_pattern(transaction, reason_codes)
-    if account_takeover:
+    if confirmed_fraud_receiver:
+        decision = "BLOCK"
+    elif account_takeover:
         reason_codes.insert(0, "ACCOUNT_TAKEOVER_SUSPECTED")
         decision = "BLOCK"
     elif high_confidence_pattern:
@@ -185,6 +201,8 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         decision = decide(risk.composite_score)
 
     rule_texts = list(rules.reason_codes)
+    if confirmed_fraud_receiver:
+        rule_texts.insert(0, "Recipient was confirmed as fraudulent by an auditor after customer reporting")
     if account_takeover:
         rule_texts.insert(
             0,
@@ -221,7 +239,9 @@ def evaluate_transaction(transaction: Transaction, db: Session) -> EvaluateRespo
         reason_codes=reason_codes,
         explanation=explanation,
         policy_applied=(
-            ACCOUNT_TAKEOVER_POLICY
+            "POLICY_CONFIRMED_FRAUD_RECEIVER_BLOCK"
+            if confirmed_fraud_receiver
+            else ACCOUNT_TAKEOVER_POLICY
             if account_takeover
             else "POLICY_HIGH_CONFIDENCE_PAYMENT_BLOCK"
             if high_confidence_pattern
