@@ -10,6 +10,7 @@ from app.api.blocked_receivers import router as blocked_receivers_router
 from app.api.dashboard import router as dashboard_router
 from app.api.lookups import router as lookups_router
 from app.api.transactions import router as transactions_router
+from app.api.auditor import router as auditor_router
 from app.core.config import get_cors_origins
 from app.reports import router as reports_router
 from app.db.session import get_engine, init_db
@@ -32,6 +33,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(transactions_router)
+app.include_router(auditor_router)
 app.include_router(dashboard_router)
 app.include_router(accounts_router)
 app.include_router(blocked_receivers_router)
