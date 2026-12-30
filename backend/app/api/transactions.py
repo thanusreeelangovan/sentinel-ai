@@ -1,6 +1,6 @@
 import os
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -129,9 +129,11 @@ def get_transactions(db: Session = Depends(get_db)) -> list[TransactionRead]:
 )
 def post_transaction_report(
     transaction_id: str,
+    payload: dict | None = Body(default=None),
     db: Session = Depends(get_db),
 ) -> TransactionReportResponse:
-    result = report_transaction(db, transaction_id)
+    reason = str((payload or {}).get("reason", "User suspects this payment may be fraudulent."))[:500]
+    result = report_transaction(db, transaction_id, reason)
     if result is None:
         raise HTTPException(
             status_code=404,
