@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.webhook_security import verify_webhook_signature
 from app.models.risk_assessment import RiskAssessment
+from app.models.audit_log import AuditLog
 from app.schemas.webhook import IncomingTransactionDecision
 
 from app.db.session import get_db
@@ -140,6 +141,34 @@ def post_transaction_report(
             detail="Transaction not found",
         )
     return result
+
+
+@router.get("/transactions/{transaction_id}/report")
+def get_transaction_report_status(
+    transaction_id: str,
+    db: Session = Depends(get_db),
+):
+    """Return the review state for a transaction report in the demo account."""
+    record = get_transaction(db, transaction_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    report = db.scalar(
+        select(AuditLog)
+        .where(AuditLog.transaction_id == transaction_id, AuditLog.event_type == "REPORT")
+        .order_by(AuditLog.created_at.desc())
+        .limit(1)
+    )
+    if report is None:
+        raise HTTPException(status_code=404, detail="No fraud report exists for this transaction")
+    details = report.details or {}
+    return {
+        "transaction_id": transaction_id,
+        "review_status": details.get("review_status", "PENDING"),
+        "reason": details.get("reason", ""),
+        "review_notes": details.get("review_notes", ""),
+        "reported_at": report.created_at.isoformat() if report.created_at else None,
+        "reviewed_at": details.get("reviewed_at"),
+    }
 
 
 @router.get(
