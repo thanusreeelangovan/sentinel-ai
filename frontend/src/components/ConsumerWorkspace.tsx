@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_ACCOUNT, INITIAL_RECENT_ACTIVITY } from '../data/mockData';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, LockKeyhole, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
 import { PaymentRecord, SharedTransaction } from '../types/sentinel';
-import { DEFAULT_BACKEND_URL, evaluateTransactionWithBackend, reportCompletedTransaction } from '../services/apiClient';
+import { DEFAULT_BACKEND_URL, evaluateTransactionWithBackend, reportCompletedTransaction, fetchTransactionReportStatus } from '../services/apiClient';
 
 export type WorkspacePage = 'home' | 'activity' | 'insights' | 'safety' | 'pay' | 'settings';
 interface Props { page: WorkspacePage; onNavigate: (page: WorkspacePage) => void; onOpenPayment: () => void; }
@@ -104,6 +104,23 @@ const FraudReportPanel: React.FC<{records: PaymentRecord[]}> = ({records}) => {
 const ActivityPage: React.FC = () => {
   const [query,setQuery] = useState('');
   const [records,setRecords] = useState<PaymentRecord[]>(loadActivityRecords);
+  const [reportStatuses,setReportStatuses] = useState<Record<string, {status:string; notes:string; reportedAt?:string|null; reviewedAt?:string|null}>>({});
+  useEffect(() => {
+    const ids = (() => { try { return JSON.parse(localStorage.getItem('sentinel_reported_transactions') || '[]') as string[]; } catch { return []; } })();
+    let active = true;
+    Promise.all(ids.map(async id => {
+      try {
+        const status = await fetchTransactionReportStatus(id);
+        return [id, {status:status.review_status, notes:status.review_notes, reportedAt:status.reported_at, reviewedAt:status.reviewed_at}] as const;
+      } catch { return null; }
+    })).then(results => {
+      if (!active) return;
+      const next: Record<string, {status:string; notes:string; reportedAt?:string|null; reviewedAt?:string|null}> = {};
+      results.forEach(item => { if (item) next[item[0]] = item[1]; });
+      setReportStatuses(next);
+    });
+    return () => { active = false; };
+  }, [records]);
   useEffect(() => {
     const refresh = () => setRecords(loadActivityRecords());
     window.addEventListener('storage', refresh);
@@ -115,7 +132,8 @@ const ActivityPage: React.FC = () => {
   }, []);
   const filtered = records.filter(record => (record.recipientName+' '+record.recipientId+' '+(record.note||'')+' '+(record.riskReasons||[]).join(' ')).toLowerCase().includes(query.toLowerCase()));
   const reports = filtered.filter(record => record.decision === 'VERIFY' || record.decision === 'BLOCK' || record.decision === 'ALERT');
-  return <div className="space-y-4"><div><h2 className="text-2xl font-bold">Activity</h2><p className="text-sm text-zinc-400 mt-1">Search and review payments, blocked attempts and risk assessment reports.</p></div><div className="grid sm:grid-cols-2 gap-3"><Card><p className="text-xs text-zinc-400">Recorded activity</p><p className="mt-2 text-2xl font-bold">{filtered.length}</p></Card><Card><p className="text-xs text-zinc-400">Risk assessments</p><p className="mt-2 text-2xl font-bold">{reports.length}</p></Card></div><Card><div className="flex items-center gap-2 rounded-xl bg-zinc-800 px-3 py-2"><Search size={16} className="text-zinc-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search recipient, UPI ID or risk signal" className="bg-transparent outline-none text-sm w-full"/></div><ActivityList records={filtered}/><div className="mt-5 border-t border-zinc-800 pt-4"><FraudReportPanel records={filtered}/></div>{filtered.length===0 && <p className="text-sm text-zinc-500 py-4">No matching records.</p>}</Card><p className="text-xs text-zinc-500">Sample records only. Live bank history is not connected.</p></div>;
+  return <div className="space-y-4"><div><h2 className="text-2xl font-bold">Activity</h2><p className="text-sm text-zinc-400 mt-1">Search and review payments, blocked attempts and risk assessment reports.</p></div><div className="grid sm:grid-cols-2 gap-3"><Card><p className="text-xs text-zinc-400">Recorded activity</p><p className="mt-2 text-2xl font-bold">{filtered.length}</p></Card><Card><p className="text-xs text-zinc-400">Risk assessments</p><p className="mt-2 text-2xl font-bold">{reports.length}</p></Card></div><Card><div className="flex items-center gap-2 rounded-xl bg-zinc-800 px-3 py-2"><Search size={16} className="text-zinc-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search recipient, UPI ID or risk signal" className="bg-transparent outline-none text-sm w-full"/></div><ActivityList records={filtered}/><div className="mt-5 border-t border-zinc-800 pt-4"><FraudReportPanel records={filtered}/></div>
+      <div className="mt-5 border-t border-zinc-800 pt-4"><h3 className="font-semibold mb-3">Your fraud report tracking</h3>{Object.keys(reportStatuses).length ? Object.entries(reportStatuses).map(([id,item]) => { const record = records.find(row => row.transactionId === id); return <div key={id} className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 mb-2"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{record?.recipientName || id}</p><span className={'text-xs font-semibold ' + (item.status === 'CONFIRMED_FRAUD' ? 'text-red-300' : item.status === 'LEGITIMATE' ? 'text-emerald-300' : item.status === 'ESCALATED' ? 'text-amber-300' : 'text-zinc-300')}>{item.status.replace(/_/g,' ')}</span></div>{item.notes && <p className="text-xs text-zinc-400 mt-2">Auditor update: {item.notes}</p>}<p className="text-[10px] text-zinc-600 mt-2">{item.reviewedAt ? 'Reviewed ' + new Date(item.reviewedAt).toLocaleString('en-IN') : 'Awaiting auditor review'}</p></div>; }) : <p className="text-xs text-zinc-500">Reports submitted from this browser appear here with their latest auditor status. Status refreshes when Activity is opened.</p>}</div>{filtered.length===0 && <p className="text-sm text-zinc-500 py-4">No matching records.</p>}</Card><p className="text-xs text-zinc-500">Sample records only. Live bank history is not connected.</p></div>;
 };
 const InsightsPage: React.FC = () => {
   const [records,setRecords] = useState<PaymentRecord[]>(loadActivityRecords);
@@ -137,6 +155,16 @@ const InsightsPage: React.FC = () => {
   const groups=new Map<string,number>();
   outgoing.forEach(record=>groups.set(categoryFor(record),(groups.get(categoryFor(record))||0)+record.amount));
   const categoryRows=Array.from(groups.entries()).sort((a,b)=>b[1]-a[1]);
+  const dailyTrend = Array.from({length:7},(_,index) => {
+    const day = new Date(); day.setHours(0,0,0,0); day.setDate(day.getDate()-(6-index));
+    const next = new Date(day); next.setDate(next.getDate()+1);
+    const amount = outgoing.filter(record => { const time = new Date(record.timestamp).getTime(); return time >= day.getTime() && time < next.getTime(); }).reduce((sum,record)=>sum+record.amount,0);
+    return {label:day.toLocaleDateString('en-IN',{weekday:'short'}),amount};
+  });
+  const peak = Math.max(...dailyTrend.map(day=>day.amount),1);
+  const thisWeek = dailyTrend.reduce((sum,day)=>sum+day.amount,0);
+  const previousWeek = outgoing.filter(record => { const age = Date.now()-new Date(record.timestamp).getTime(); return age >= 7*86400000 && age < 14*86400000; }).reduce((sum,record)=>sum+record.amount,0);
+  const trendChange = previousWeek ? ((thisWeek-previousWeek)/previousWeek)*100 : null;
   return <div className="space-y-4">
     <div><h2 className="text-2xl font-bold">Insights</h2><p className="text-sm text-zinc-400 mt-1">Your spending patterns and SentinelAI security activity, in one place.</p></div>
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -151,6 +179,7 @@ const InsightsPage: React.FC = () => {
       <Card><p className="text-xs text-zinc-400">External alerts</p><p className="text-2xl font-bold mt-2">{reviewed}</p><p className="text-xs text-zinc-500 mt-1">Activity flagged for review</p></Card>
       <Card><p className="text-xs text-zinc-400">User fraud reports</p><p className="text-2xl font-bold mt-2">{reported}</p><p className="text-xs text-zinc-500 mt-1">Submitted by this demo account</p></Card>
     </div></div>
+    <Card><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">Daily spending trend</h3><p className="text-xs text-zinc-500 mt-1">Outgoing activity over the last seven days</p></div><div className="text-right"><p className="text-lg font-bold">{money(thisWeek)}</p><p className="text-[11px] text-zinc-500">{trendChange === null ? 'No prior-week baseline' : (trendChange >= 0 ? '+' : '') + trendChange.toFixed(1) + '% vs previous 7 days'}</p></div></div><div className="mt-5 grid grid-cols-7 gap-2 items-end h-32">{dailyTrend.map(day=><div key={day.label} className="h-full flex flex-col justify-end items-center gap-2"><div className="w-full rounded-t-md bg-rose-500/80" style={{height:Math.max(day.amount ? 8 : 2,day.amount/peak*100)+'%'}} title={money(day.amount)}/><span className="text-[10px] text-zinc-500">{day.label}</span></div>)}</div><p className="text-xs text-zinc-500 mt-3">Only completed outgoing payments are counted. Days without recorded payments show zero.</p></Card>
     <Card><h3 className="font-semibold mb-4">Spending by category</h3>{categoryRows.length ? categoryRows.map(([name,amount])=><div key={name} className="mb-4"><div className="flex justify-between text-sm mb-2"><span>{name}</span><span>{money(amount)}</span></div><div className="h-2 rounded-full bg-zinc-800 overflow-hidden"><div className="h-2 rounded-full bg-rose-500" style={{width:(total ? amount/total*100 : 0)+'%'}}/></div></div>) : <p className="text-sm text-zinc-500">No outgoing activity to analyse yet.</p>}</Card>
     <Card><h3 className="font-semibold mb-2">What SentinelAI watches</h3><div className="grid sm:grid-cols-2 gap-3 text-sm text-zinc-400"><div className="rounded-xl bg-zinc-950/70 p-3"><ShieldCheck className="text-emerald-300 mb-2"/><p className="font-medium text-zinc-200">Before payment</p><p className="mt-1 text-xs">Recipient familiarity, unusual amount, device trust, transaction timing and payment velocity.</p></div><div className="rounded-xl bg-zinc-950/70 p-3"><AlertTriangle className="text-amber-300 mb-2"/><p className="font-medium text-zinc-200">After payment</p><p className="mt-1 text-xs">Customer-submitted fraud reports enter the auditor review workflow. A report is an allegation, not an automatic fraud finding or reversal.</p></div></div><p className="text-[11px] text-zinc-600 mt-3">Insights use the prototype's local sample activity. Live bank history is not connected.</p></Card>
   </div>;
