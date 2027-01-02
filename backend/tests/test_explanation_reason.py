@@ -296,7 +296,8 @@ def test_auditor_confirmed_receiver_is_blocked_on_future_evaluation() -> None:
     transaction_id = "TXN_CONFIRMED_SOURCE_" + uuid4().hex
     future_id = "TXN_CONFIRMED_FUTURE_" + uuid4().hex
     try:
-        source = Transaction.model_validate({**NORMAL, "transaction_id": transaction_id})
+        test_receiver_id = "REC_CONFIRMED_" + uuid4().hex
+        source = Transaction.model_validate({**NORMAL, "transaction_id": transaction_id, "receiver_id": test_receiver_id})
         evaluate_transaction(source, db)
         db.add(AuditLog(
             transaction_id=transaction_id,
@@ -306,7 +307,7 @@ def test_auditor_confirmed_receiver_is_blocked_on_future_evaluation() -> None:
             details={"review_status": "CONFIRMED_FRAUD", "reason": "Auditor verified fraud"},
         ))
         db.commit()
-        future = Transaction.model_validate({**NORMAL, "transaction_id": future_id})
+        future = Transaction.model_validate({**NORMAL, "transaction_id": future_id, "receiver_id": test_receiver_id})
         result = evaluate_transaction(future, db)
         assert result.decision == "BLOCK"
         assert result.risk_level == "HIGH"
